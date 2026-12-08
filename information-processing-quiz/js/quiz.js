@@ -7,6 +7,7 @@ const quiz = {
     isAnswered: false,
     quizMode: 'normal', // 'normal', 'subject', 'wrong'
     subjectScores: {},
+    difficultyScores: {},
 
     // 표준 퀴즈 시작 (20문제, 5개 과목 균등)
     startQuiz() {
@@ -68,6 +69,7 @@ const quiz = {
         this.userAnswers = new Array(this.currentQuestions.length).fill(null);
         this.isAnswered = false;
         this.subjectScores = {};
+        this.difficultyScores = {};
         this.updateQuestionNav();
     },
 
@@ -91,6 +93,13 @@ const quiz = {
 
         // 과목 배지
         document.getElementById('subjectBadge').textContent = question.subject;
+
+        // 난이도 배지
+        const difficultyBadge = document.getElementById('difficultyBadge');
+        if (difficultyBadge) {
+            difficultyBadge.textContent = question.difficulty || '';
+            difficultyBadge.style.display = question.difficulty ? 'inline-block' : 'none';
+        }
 
         // 문제 텍스트
         document.getElementById('questionText').textContent = question.question;
@@ -218,6 +227,17 @@ const quiz = {
         if (isCorrect) {
             this.subjectScores[question.subject].correct++;
         }
+
+        // 난이도별 점수 기록
+        if (question.difficulty) {
+            if (!this.difficultyScores[question.difficulty]) {
+                this.difficultyScores[question.difficulty] = { correct: 0, total: 0 };
+            }
+            this.difficultyScores[question.difficulty].total++;
+            if (isCorrect) {
+                this.difficultyScores[question.difficulty].correct++;
+            }
+        }
     },
 
     // 다음 문제
@@ -247,32 +267,57 @@ const quiz = {
         document.getElementById('wrongAnswers').textContent = wrongCount;
         document.getElementById('finalScore').textContent = score + '점';
 
-        // 과목별 결과
-        const subjectResultsDiv = document.getElementById('subjectResults');
-        subjectResultsDiv.innerHTML = '';
+        // 정답률 (소수점 첫째 자리)
+        const accuracy = (correctCount / this.currentQuestions.length) * 100;
+        document.getElementById('accuracyRate').textContent = accuracy.toFixed(1) + '%';
 
+        // 과목별 결과 (맞힌 수 / 푼 수 + 정답률 막대)
         const subjects = questionManager.getAllSubjects();
-        subjects.forEach(subject => {
-            const scores = this.subjectScores[subject] || { correct: 0, total: 0 };
-            const div = document.createElement('div');
-            div.className = 'subject-result-item';
-            div.innerHTML = `
-                <span class="subject-result-name">${subject}</span>
-                <span class="subject-result-score">${scores.correct} / ${scores.total}</span>
-            `;
-            subjectResultsDiv.appendChild(div);
-        });
+        this.renderRateList('subjectResults', subjects, this.subjectScores);
+
+        // 난이도별 결과
+        this.renderRateList('difficultyResults', ['초급', '중급', '상급'], this.difficultyScores);
+
+        // 닉네임 미설정 안내
+        const hint = document.getElementById('resultNicknameHint');
+        if (hint) {
+            hint.style.display = storage.getProfile().nickname ? 'none' : 'block';
+        }
 
         // 학습 기록 저장
         storage.saveStudyRecord(
             this.currentQuestions.length,
             correctCount,
             wrongCount,
-            this.subjectScores
+            this.subjectScores,
+            { mode: this.quizMode, difficultyScores: this.difficultyScores }
         );
 
         // 화면 전환
         app.showScreen('resultScreen');
+    },
+
+    // 항목별 정답률 목록 렌더링 (과목별/난이도별 공용)
+    renderRateList(containerId, names, scoresMap) {
+        const container = document.getElementById(containerId);
+        if (!container) return;
+        container.innerHTML = '';
+
+        names.forEach(name => {
+            const scores = scoresMap[name] || { correct: 0, total: 0 };
+            const rate = scores.total > 0 ? Math.round((scores.correct / scores.total) * 100) : null;
+            const div = document.createElement('div');
+            div.className = 'subject-result-item rate-item';
+            div.innerHTML = `
+                <div class="rate-row">
+                    <span class="subject-result-name">${name}</span>
+                    <span class="subject-result-score">${scores.correct} / ${scores.total}
+                        <span class="rate-percent">${rate === null ? '-' : rate + '%'}</span></span>
+                </div>
+                <div class="rate-bar"><div class="rate-bar-fill" style="width: ${rate || 0}%"></div></div>
+            `;
+            container.appendChild(div);
+        });
     },
 
     // 진행률 업데이트

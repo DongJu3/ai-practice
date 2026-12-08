@@ -13,6 +13,59 @@ const app = {
         if (screen) {
             screen.classList.add('active');
         }
+
+        // 상단 메뉴 활성 표시
+        document.querySelectorAll('.top-nav-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.screen === screenId);
+        });
+        window.scrollTo(0, 0);
+    },
+
+    // 프로필 화면
+    goToProfile() {
+        this.showScreen('profileScreen');
+        const profile = storage.getProfile();
+        document.getElementById('currentNickname').textContent = profile.nickname || '미설정';
+        document.getElementById('nicknameInput').value = profile.nickname;
+        document.getElementById('nicknameMessage').textContent = '';
+        document.getElementById('importMessage').textContent = '';
+    },
+
+    // 닉네임 저장 (2~12자, 한글/영문/숫자/_)
+    saveNickname() {
+        const input = document.getElementById('nicknameInput');
+        const message = document.getElementById('nicknameMessage');
+        const nickname = input.value.trim();
+
+        if (!NICKNAME_PATTERN.test(nickname)) {
+            message.textContent = '닉네임은 공백 없이 2~12자의 한글, 영문, 숫자, _ 만 사용할 수 있습니다.';
+            message.className = 'form-message error';
+            return;
+        }
+
+        storage.saveProfile(nickname);
+        document.getElementById('currentNickname').textContent = nickname;
+        message.textContent = '닉네임이 저장되었습니다.';
+        message.className = 'form-message success';
+        this.updateNavNickname();
+    },
+
+    // 상단 메뉴의 닉네임 표시
+    updateNavNickname() {
+        const nickname = storage.getProfile().nickname;
+        document.getElementById('navNickname').textContent = nickname || '프로필';
+    },
+
+    // 통계 대시보드
+    goToStats() {
+        this.showScreen('statsScreen');
+        results.renderStats();
+    },
+
+    // 리더보드
+    async goToLeaderboard() {
+        this.showScreen('leaderboardScreen');
+        await results.renderLeaderboard();
     },
 
     // 메인 화면으로 이동
@@ -223,4 +276,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 초기 리스너 설정
     app.setupSubjectQuizListeners();
+
+    // 상단 메뉴 닉네임 표시
+    app.updateNavNickname();
 });

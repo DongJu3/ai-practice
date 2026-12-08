@@ -7,6 +7,19 @@
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+    <!-- 상단 메뉴 -->
+    <nav class="top-nav">
+        <button class="top-nav-brand" onclick="app.goToMain()">📚 정보처리기사</button>
+        <div class="top-nav-links">
+            <button class="top-nav-btn" data-screen="mainScreen" onclick="app.goToMain()">홈</button>
+            <button class="top-nav-btn" data-screen="statsScreen" onclick="app.goToStats()">통계</button>
+            <button class="top-nav-btn" data-screen="leaderboardScreen" onclick="app.goToLeaderboard()">순위</button>
+            <button class="top-nav-btn" data-screen="profileScreen" onclick="app.goToProfile()">
+                👤 <span id="navNickname">프로필</span>
+            </button>
+        </div>
+    </nav>
+
     <div id="app" class="app-container">
         <!-- 메인 화면 -->
         <div id="mainScreen" class="screen active">
@@ -46,6 +59,24 @@
                         <div class="menu-title">문제 관리</div>
                         <div class="menu-desc">문제 추가/확인</div>
                     </button>
+
+                    <button class="menu-btn" onclick="app.goToStats()">
+                        <div class="menu-icon">📈</div>
+                        <div class="menu-title">통계</div>
+                        <div class="menu-desc">정답률·점수 추이</div>
+                    </button>
+
+                    <button class="menu-btn" onclick="app.goToLeaderboard()">
+                        <div class="menu-icon">🏆</div>
+                        <div class="menu-title">순위</div>
+                        <div class="menu-desc">플레이어 리더보드</div>
+                    </button>
+
+                    <button class="menu-btn" onclick="app.goToProfile()">
+                        <div class="menu-icon">👤</div>
+                        <div class="menu-title">프로필</div>
+                        <div class="menu-desc">닉네임·결과 내보내기</div>
+                    </button>
                 </div>
             </div>
         </div>
@@ -64,7 +95,10 @@
                 </div>
 
                 <div class="quiz-body">
-                    <div class="subject-badge" id="subjectBadge">과목</div>
+                    <div class="badge-row">
+                        <div class="subject-badge" id="subjectBadge">과목</div>
+                        <div class="difficulty-badge" id="difficultyBadge" style="display: none;"></div>
+                    </div>
                     <div class="question-text" id="questionText">문제가 로딩 중입니다...</div>
 
                     <div class="choices-container" id="choicesContainer">
@@ -114,6 +148,10 @@
                             <span class="result-label">오답</span>
                             <span id="wrongAnswers" class="result-value wrong">0</span>
                         </div>
+                        <div class="result-item">
+                            <span class="result-label">정답률</span>
+                            <span id="accuracyRate" class="result-value score">0%</span>
+                        </div>
                         <div class="result-item big">
                             <span class="result-label">최종 점수</span>
                             <span id="finalScore" class="result-value score">0</span>
@@ -121,14 +159,27 @@
                     </div>
 
                     <div class="result-by-subject">
-                        <h3>과목별 성적</h3>
+                        <h3>과목별 정답률</h3>
                         <div id="subjectResults" class="subject-results">
                             <!-- 과목별 결과가 동적으로 생성됨 -->
                         </div>
                     </div>
+
+                    <div class="result-by-subject">
+                        <h3>난이도별 정답률</h3>
+                        <div id="difficultyResults" class="subject-results">
+                            <!-- 난이도별 결과가 동적으로 생성됨 -->
+                        </div>
+                    </div>
+
+                    <div id="resultNicknameHint" class="info-banner" style="display: none;">
+                        닉네임이 없어 순위표에 "닉네임 미설정"으로 표시됩니다.
+                        <button class="link-btn" onclick="app.goToProfile()">닉네임 설정하기</button>
+                    </div>
                 </div>
 
-                <div class="result-buttons">
+                <div class="result-buttons button-group">
+                    <button class="btn btn-primary" onclick="app.goToLeaderboard()">🏆 순위 확인</button>
                     <button class="btn btn-secondary" onclick="app.goToWrongNotes()">오답 확인</button>
                     <button class="btn btn-primary" onclick="quiz.retakeQuiz()">다시 풀기</button>
                     <button class="btn btn-outline" onclick="app.goToMain()">메인 화면</button>
@@ -265,12 +316,137 @@
                 </div>
             </div>
         </div>
+
+        <!-- 프로필 화면 -->
+        <div id="profileScreen" class="screen">
+            <div class="screen-content">
+                <div class="header">
+                    <h2>프로필</h2>
+                    <p>순위표에 표시될 닉네임을 설정하세요</p>
+                </div>
+
+                <div class="settings-container">
+                    <div class="settings-section">
+                        <h3>닉네임</h3>
+                        <p class="current-nickname">현재 닉네임: <strong id="currentNickname">미설정</strong></p>
+                        <form class="nickname-form" onsubmit="event.preventDefault(); app.saveNickname();">
+                            <input type="text" id="nicknameInput" class="text-input" maxlength="12"
+                                   placeholder="2~12자 (한글, 영문, 숫자, _)" autocomplete="off">
+                            <button type="submit" class="btn btn-primary">저장</button>
+                        </form>
+                        <p id="nicknameMessage" class="form-message"></p>
+                    </div>
+
+                    <div class="settings-section">
+                        <h3>결과 내보내기 / 가져오기</h3>
+                        <p class="settings-desc">
+                            학습 기록과 프로필을 <code>results.json</code> 파일(data/results.json과 같은 형식)로 저장하거나 불러옵니다.
+                        </p>
+                        <div class="button-row">
+                            <button class="btn btn-secondary" onclick="results.exportResults()">⬇ 결과 내보내기</button>
+                            <button class="btn btn-outline" onclick="document.getElementById('importFileInput').click()">⬆ 결과 가져오기</button>
+                            <input type="file" id="importFileInput" accept=".json,application/json" style="display: none;"
+                                   onchange="results.importResults(this)">
+                        </div>
+                        <p id="importMessage" class="form-message"></p>
+                    </div>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn btn-outline" onclick="app.goToMain()">메인 화면</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 리더보드 화면 -->
+        <div id="leaderboardScreen" class="screen">
+            <div class="screen-content">
+                <div class="header">
+                    <h2>🏆 리더보드</h2>
+                    <p>최고 점수 → 평균 정답률 순으로 정렬됩니다</p>
+                </div>
+
+                <div class="study-record-container">
+                    <table class="study-record-table leaderboard-table">
+                        <thead>
+                            <tr>
+                                <th>순위</th>
+                                <th>플레이어</th>
+                                <th>최고 점수</th>
+                                <th>평균 정답률</th>
+                                <th>풀이 횟수</th>
+                            </tr>
+                        </thead>
+                        <tbody id="leaderboardBody">
+                            <!-- 순위가 동적으로 생성됨 -->
+                        </tbody>
+                    </table>
+                </div>
+                <p id="leaderboardNote" class="settings-desc"></p>
+
+                <div class="button-group">
+                    <button class="btn btn-outline" onclick="app.goToMain()">메인 화면</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 통계 대시보드 화면 -->
+        <div id="statsScreen" class="screen">
+            <div class="screen-content">
+                <div class="header">
+                    <h2>📈 내 통계</h2>
+                    <p id="statsOwner">나의 학습 통계</p>
+                </div>
+
+                <div class="question-stats">
+                    <div class="stat-box">
+                        <div class="stat-label">총 풀이 횟수</div>
+                        <div class="stat-value" id="statTotalAttempts">0</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">푼 문제 수</div>
+                        <div class="stat-value" id="statTotalQuestions">0</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">평균 정답률</div>
+                        <div class="stat-value" id="statAvgAccuracy">-</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">최고 점수</div>
+                        <div class="stat-value" id="statBestScore">-</div>
+                    </div>
+                </div>
+
+                <div class="subject-stats">
+                    <h3>과목별 정답률</h3>
+                    <div id="statsSubjectList" class="subject-results"></div>
+                </div>
+
+                <div class="subject-stats">
+                    <h3>최근 점수 추이 <span class="h3-sub">(최근 10회)</span></h3>
+                    <div id="scoreTrendChart" class="trend-chart"></div>
+                    <details class="trend-table-details">
+                        <summary>표로 보기</summary>
+                        <table class="study-record-table">
+                            <thead><tr><th>회차</th><th>날짜</th><th>점수</th><th>정답/문제</th></tr></thead>
+                            <tbody id="scoreTrendTable"></tbody>
+                        </table>
+                    </details>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn btn-outline" onclick="app.goToStudyRecord()">학습 기록 보기</button>
+                    <button class="btn btn-outline" onclick="app.goToMain()">메인 화면</button>
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- 자바스크립트 파일들 -->
     <script src="js/storage.js"></script>
     <script src="js/questionManager.js"></script>
     <script src="js/quiz.js"></script>
+    <script src="js/results.js"></script>
     <script src="js/app.js"></script>
 </body>
 </html>

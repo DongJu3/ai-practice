@@ -4,6 +4,7 @@
                           "year":  2025,
                           "questionNumber":  1,
                           "id":  1,
+                          "difficulty":  "상급",
                           "round":  1,
                           "choices":  [
                                           "Single Responsibility Principle",
@@ -20,6 +21,7 @@
                           "year":  2025,
                           "questionNumber":  2,
                           "id":  2,
+                          "difficulty":  "초급",
                           "round":  1,
                           "choices":  [
                                           "시퀀스 다이어그램",
@@ -36,6 +38,7 @@
                           "year":  2025,
                           "questionNumber":  3,
                           "id":  3,
+                          "difficulty":  "중급",
                           "round":  1,
                           "choices":  [
                                           "동적 메모리 할당 후 사용을 마친 메모리는 반드시 해제한다",
@@ -52,6 +55,7 @@
                           "year":  2025,
                           "questionNumber":  4,
                           "id":  4,
+                          "difficulty":  "중급",
                           "round":  1,
                           "choices":  [
                                           "실행 속도가 매우 빠르다",
@@ -68,6 +72,7 @@
                           "year":  2025,
                           "questionNumber":  5,
                           "id":  5,
+                          "difficulty":  "중급",
                           "round":  1,
                           "choices":  [
                                           "쿼리 성능 향상",
@@ -84,6 +89,7 @@
                           "year":  2025,
                           "questionNumber":  6,
                           "id":  6,
+                          "difficulty":  "초급",
                           "round":  1,
                           "choices":  [
                                           "PRIMARY KEY",
@@ -100,6 +106,7 @@
                           "year":  2025,
                           "questionNumber":  7,
                           "id":  7,
+                          "difficulty":  "초급",
                           "round":  1,
                           "choices":  [
                                           "컴파일 언어이다",
@@ -116,6 +123,7 @@
                           "year":  2025,
                           "questionNumber":  8,
                           "id":  8,
+                          "difficulty":  "중급",
                           "round":  1,
                           "choices":  [
                                           "예외가 발생하지 않으면 실행되지 않는다",
@@ -132,6 +140,7 @@
                           "year":  2025,
                           "questionNumber":  9,
                           "id":  9,
+                          "difficulty":  "초급",
                           "round":  1,
                           "choices":  [
                                           "고객과의 지속적인 상호작용",
@@ -148,6 +157,7 @@
                           "year":  2025,
                           "questionNumber":  10,
                           "id":  10,
+                          "difficulty":  "초급",
                           "round":  1,
                           "choices":  [
                                           "코드 리뷰",
@@ -164,6 +174,7 @@
                           "year":  2024,
                           "questionNumber":  11,
                           "id":  11,
+                          "difficulty":  "중급",
                           "round":  2,
                           "choices":  [
                                           "Strategy",
@@ -180,6 +191,7 @@
                           "year":  2024,
                           "questionNumber":  12,
                           "id":  12,
+                          "difficulty":  "중급",
                           "round":  2,
                           "choices":  [
                                           "기능의 최대한 많은 추가",
@@ -196,6 +208,7 @@
                           "year":  2024,
                           "questionNumber":  13,
                           "id":  13,
+                          "difficulty":  "초급",
                           "round":  2,
                           "choices":  [
                                           "모든 모듈이 같은 메모리를 공유한다",
@@ -212,6 +225,7 @@
                           "year":  2024,
                           "questionNumber":  14,
                           "id":  14,
+                          "difficulty":  "상급",
                           "round":  2,
                           "choices":  [
                                           "배열은 중간 요소의 삽입/삭제가 배열보다 빠르다",
@@ -228,6 +242,7 @@
                           "year":  2024,
                           "questionNumber":  15,
                           "id":  15,
+                          "difficulty":  "상급",
                           "round":  2,
                           "choices":  [
                                           "동시성 제어를 통한 데이터 보호",
@@ -244,6 +259,7 @@
                           "year":  2024,
                           "questionNumber":  16,
                           "id":  16,
+                          "difficulty":  "초급",
                           "round":  2,
                           "choices":  [
                                           "LEFT JOIN",
@@ -260,6 +276,7 @@
                           "year":  2024,
                           "questionNumber":  17,
                           "id":  17,
+                          "difficulty":  "상급",
                           "round":  2,
                           "choices":  [
                                           "배열 이름은 포인터 상수로 동작한다",
@@ -276,6 +293,7 @@
                           "year":  2024,
                           "questionNumber":  18,
                           "id":  18,
+                          "difficulty":  "초급",
                           "round":  2,
                           "choices":  [
                                           "더 많은 메모리 사용",
@@ -292,6 +310,7 @@
                           "year":  2024,
                           "questionNumber":  19,
                           "id":  19,
+                          "difficulty":  "중급",
                           "round":  2,
                           "choices":  [
                                           "더 빠른 데이터베이스 사용",
@@ -308,6 +327,7 @@
                           "year":  2024,
                           "questionNumber":  20,
                           "id":  20,
+                          "difficulty":  "중급",
                           "round":  2,
                           "choices":  [
                                           "소스 코드를 직접 검사한다",

@@ -30,6 +30,71 @@
 - 과목별 문제 수
 - 연도별 문제 수
 
+### 6. 프로필 (3단계)
+- 닉네임 입력·수정 (2~12자, 한글/영문/숫자/_), localStorage `profile` 키에 저장
+- 상단 메뉴에 현재 닉네임 표시
+
+### 7. 퀴즈 완료 세부 통계 (3단계)
+- 점수, 정답률, 과목별 정답률, 난이도별 정답률
+- [순위 확인] 버튼으로 리더보드 이동
+
+### 8. 리더보드 (3단계)
+- 플레이어별 **최고 점수 → 평균 정답률 → 풀이 횟수** 순으로 정렬
+- 평균 정답률 = 각 회차 정답률의 평균
+- 참가자: 나(localStorage 기록) + `data/results.json` 샘플 플레이어 + [결과 가져오기]로 불러온 플레이어
+
+### 9. 통계 대시보드 (3단계)
+- 상단 메뉴 [통계]: 총 풀이 횟수, 푼 문제 수, 평균 정답률, 최고 점수
+- 과목별 누적 정답률, 최근 10회 점수 추이 차트(표로 보기 포함)
+
+### 10. 결과 내보내기 / 가져오기 (3단계)
+- [프로필] 화면의 [결과 내보내기]: 프로필 + 학습 기록을 `results.json`으로 다운로드 (닉네임 필요)
+- [결과 가져오기]: 같은 형식의 파일을 불러옴
+  - 내 닉네임과 같은 플레이어 → 내 학습 기록에 병합 (중복 제거)
+  - 내 닉네임이 없고 파일에 플레이어가 1명 → 프로필과 기록을 내 것으로 복원
+  - 그 외 플레이어 → 순위표에 추가 (같은 닉네임이면 교체)
+
+## results.json 형식
+
+`data/results.json`(샘플)과 [결과 내보내기] 파일은 같은 형식입니다. 다른 도구(커스텀 명령어 등)가 이 형식을 읽습니다.
+
+```json
+{
+  "format": "ipq-results",
+  "version": 1,
+  "exportedAt": "2026-12-01T00:00:00.000Z",
+  "players": [
+    {
+      "profile": { "nickname": "코딩하는곰", "createdAt": "2026-11-02T09:00:00.000Z" },
+      "records": [
+        {
+          "date": "2026-11-24",
+          "timestamp": "2026-11-24T20:40:00.000Z",
+          "mode": "normal",
+          "totalQuestions": 20,
+          "correctAnswers": 17,
+          "wrongAnswers": 3,
+          "score": 85,
+          "subjectScores": { "소프트웨어 설계": { "correct": 4, "total": 4 } },
+          "difficultyScores": { "초급": { "correct": 8, "total": 8 } }
+        }
+      ]
+    }
+  ]
+}
+```
+
+| 필드 | 설명 |
+|------|------|
+| `players[].profile.nickname` | 닉네임 (2~12자, 한글/영문/숫자/_) |
+| `records[]` | 최신순 정렬, 플레이어당 최대 100개 |
+| `records[].mode` | `normal`(퀴즈 시작), `subject`(과목별), `wrong`(오답 다시 풀기) |
+| `records[].score` | 100점 만점 환산 점수 = round(정답 / 문제 수 × 100) |
+| `subjectScores` / `difficultyScores` | 과목·난이도별 `{ correct, total }` |
+
+`timestamp`, `mode`, `difficultyScores`는 3단계부터 기록되므로 이전 기록에는 없을 수 있습니다.
+샘플 파일의 플레이어 3명은 모두 가상 인물이며 실제 개인정보가 아닙니다.
+
 ## 실행 방법
 
 ### 방법 1: 웹 브라우저로 직접 열기
@@ -77,6 +142,7 @@ npx http-server
     "네 번째 선택지"
   ],
   "answer": 2,
+  "difficulty": "중급",
   "explanation": "정답에 대한 해설을 작성합니다."
 }
 ```
@@ -93,6 +159,7 @@ npx http-server
 | `question` | 문제 내용 | "~입니다?" |
 | `choices` | 보기 배열 (순서 중요) | ["보기1", "보기2", ...] |
 | `answer` | 정답 번호 (1-4) | 2 (두 번째 선택지) |
+| `difficulty` | 난이도 ("초급", "중급", "상급") | "중급" |
 | `explanation` | 정답 해설 | "이유는 ~입니다." |
 
 ### 4. 과목명 (정확히 일치해야 함)
@@ -120,6 +187,7 @@ npx http-server
     "확장성 보장"
   ],
   "answer": 3,
+  "difficulty": "초급",
   "explanation": "소프트웨어 설계의 목표는 복잡성 감소, 유지보수성, 확장성 등입니다. 컴파일 속도는 설계가 아닌 구현 단계의 성능에 관련됩니다."
 }
 ```
@@ -149,9 +217,14 @@ information-processing-quiz/
 │   ├── app.js             # 메인 앱 로직 (화면 전환, 메뉴)
 │   ├── quiz.js            # 퀴즈 진행 로직
 │   ├── storage.js         # localStorage 관리
-│   └── questionManager.js # 문제 데이터 관리
+│   ├── questionManager.js # 문제 데이터 관리
+│   └── results.js         # 프로필 내보내기/가져오기, 리더보드, 통계
 ├── data/
-│   └── questions.json     # 기출 문제 데이터
+│   ├── questions.json     # 기출 문제 데이터
+│   └── results.json       # 가상 플레이어 3명 샘플 결과
+├── docs/
+│   └── practice-log.md    # 단계별 작업 기록
+├── TEST_CHECKLIST.txt     # 테스트 체크리스트
 └── README.md              # 이 파일
 ```
 
@@ -163,6 +236,7 @@ information-processing-quiz/
 - **quiz.js**: 문제 출제, 답안 채점, 결과 계산
 - **storage.js**: 브라우저의 localStorage 사용하여 오답노트, 학습 기록 저장
 - **questionManager.js**: questions.json 로드, 문제 필터링, 랜덤 선택
+- **results.js**: results.json 형식 검증, 내보내기/가져오기, 리더보드·통계 대시보드 렌더링
 - **questions.json**: 실제 기출문제 데이터 저장
 
 ## 사용 팁
@@ -189,6 +263,6 @@ information-processing-quiz/
 
 ## 버전 정보
 
-- 현재 버전: 1.0
-- 기본 기능 완성
+- 현재 버전: 1.3
+- 3단계: 프로필, 세부 통계, 리더보드, 통계 대시보드, 결과 내보내기/가져오기, 문제 난이도
 - 향후 추가 예정 기능: 다크 모드, 고급 필터링, 통계 분석 등

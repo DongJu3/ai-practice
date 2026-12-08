@@ -1,0 +1,707 @@
+{
+  "format": "ipq-results",
+  "version": 1,
+  "exportedAt": "2026-12-01T00:00:00.000Z",
+  "note": "가상 플레이어 3명의 샘플 결과입니다. 실제 개인정보가 아닙니다.",
+  "players": [
+    {
+      "profile": {
+        "nickname": "코딩하는곰",
+        "createdAt": "2026-11-02T09:00:00.000Z"
+      },
+      "records": [
+        {
+          "date": "2026-11-24",
+          "timestamp": "2026-11-24T20:40:00.000Z",
+          "mode": "normal",
+          "totalQuestions": 20,
+          "correctAnswers": 17,
+          "wrongAnswers": 3,
+          "score": 85,
+          "subjectScores": {
+            "소프트웨어 설계": {
+              "correct": 4,
+              "total": 4
+            },
+            "소프트웨어 개발": {
+              "correct": 3,
+              "total": 4
+            },
+            "데이터베이스 구축": {
+              "correct": 4,
+              "total": 4
+            },
+            "프로그래밍 언어 활용": {
+              "correct": 3,
+              "total": 4
+            },
+            "정보시스템 구축관리": {
+              "correct": 3,
+              "total": 4
+            }
+          },
+          "difficultyScores": {
+            "초급": {
+              "correct": 8,
+              "total": 8
+            },
+            "중급": {
+              "correct": 8,
+              "total": 8
+            },
+            "상급": {
+              "correct": 1,
+              "total": 4
+            }
+          }
+        },
+        {
+          "date": "2026-11-21",
+          "timestamp": "2026-11-21T20:30:00.000Z",
+          "mode": "normal",
+          "totalQuestions": 20,
+          "correctAnswers": 15,
+          "wrongAnswers": 5,
+          "score": 75,
+          "subjectScores": {
+            "소프트웨어 설계": {
+              "correct": 3,
+              "total": 4
+            },
+            "소프트웨어 개발": {
+              "correct": 4,
+              "total": 4
+            },
+            "데이터베이스 구축": {
+              "correct": 2,
+              "total": 4
+            },
+            "프로그래밍 언어 활용": {
+              "correct": 4,
+              "total": 4
+            },
+            "정보시스템 구축관리": {
+              "correct": 2,
+              "total": 4
+            }
+          },
+          "difficultyScores": {
+            "초급": {
+              "correct": 8,
+              "total": 8
+            },
+            "중급": {
+              "correct": 5,
+              "total": 8
+            },
+            "상급": {
+              "correct": 2,
+              "total": 4
+            }
+          }
+        },
+        {
+          "date": "2026-11-18",
+          "timestamp": "2026-11-18T20:20:00.000Z",
+          "mode": "normal",
+          "totalQuestions": 20,
+          "correctAnswers": 14,
+          "wrongAnswers": 6,
+          "score": 70,
+          "subjectScores": {
+            "소프트웨어 설계": {
+              "correct": 3,
+              "total": 4
+            },
+            "소프트웨어 개발": {
+              "correct": 3,
+              "total": 4
+            },
+            "데이터베이스 구축": {
+              "correct": 2,
+              "total": 4
+            },
+            "프로그래밍 언어 활용": {
+              "correct": 2,
+              "total": 4
+            },
+            "정보시스템 구축관리": {
+              "correct": 4,
+              "total": 4
+            }
+          },
+          "difficultyScores": {
+            "초급": {
+              "correct": 8,
+              "total": 8
+            },
+            "중급": {
+              "correct": 6,
+              "total": 8
+            },
+            "상급": {
+              "correct": 0,
+              "total": 4
+            }
+          }
+        },
+        {
+          "date": "2026-11-15",
+          "timestamp": "2026-11-15T20:10:00.000Z",
+          "mode": "normal",
+          "totalQuestions": 20,
+          "correctAnswers": 12,
+          "wrongAnswers": 8,
+          "score": 60,
+          "subjectScores": {
+            "소프트웨어 설계": {
+              "correct": 2,
+              "total": 4
+            },
+            "소프트웨어 개발": {
+              "correct": 4,
+              "total": 4
+            },
+            "데이터베이스 구축": {
+              "correct": 2,
+              "total": 4
+            },
+            "프로그래밍 언어 활용": {
+              "correct": 2,
+              "total": 4
+            },
+            "정보시스템 구축관리": {
+              "correct": 2,
+              "total": 4
+            }
+          },
+          "difficultyScores": {
+            "초급": {
+              "correct": 8,
+              "total": 8
+            },
+            "중급": {
+              "correct": 4,
+              "total": 8
+            },
+            "상급": {
+              "correct": 0,
+              "total": 4
+            }
+          }
+        },
+        {
+          "date": "2026-11-12",
+          "timestamp": "2026-11-12T20:00:00.000Z",
+          "mode": "normal",
+          "totalQuestions": 20,
+          "correctAnswers": 11,
+          "wrongAnswers": 9,
+          "score": 55,
+          "subjectScores": {
+            "소프트웨어 설계": {
+              "correct": 0,
+              "total": 4
+            },
+            "소프트웨어 개발": {
+              "correct": 3,
+              "total": 4
+            },
+            "데이터베이스 구축": {
+              "correct": 1,
+              "total": 4
+            },
+            "프로그래밍 언어 활용": {
+              "correct": 4,
+              "total": 4
+            },
+            "정보시스템 구축관리": {
+              "correct": 3,
+              "total": 4
+            }
+          },
+          "difficultyScores": {
+            "초급": {
+              "correct": 8,
+              "total": 8
+            },
+            "중급": {
+              "correct": 3,
+              "total": 8
+            },
+            "상급": {
+              "correct": 0,
+              "total": 4
+            }
+          }
+        }
+      ]
+    },
+    {
+      "profile": {
+        "nickname": "새벽공부러",
+        "createdAt": "2026-11-05T09:00:00.000Z"
+      },
+      "records": [
+        {
+          "date": "2026-11-22",
+          "timestamp": "2026-11-22T21:30:00.000Z",
+          "mode": "normal",
+          "totalQuestions": 20,
+          "correctAnswers": 18,
+          "wrongAnswers": 2,
+          "score": 90,
+          "subjectScores": {
+            "소프트웨어 설계": {
+              "correct": 4,
+              "total": 4
+            },
+            "소프트웨어 개발": {
+              "correct": 3,
+              "total": 4
+            },
+            "데이터베이스 구축": {
+              "correct": 3,
+              "total": 4
+            },
+            "프로그래밍 언어 활용": {
+              "correct": 4,
+              "total": 4
+            },
+            "정보시스템 구축관리": {
+              "correct": 4,
+              "total": 4
+            }
+          },
+          "difficultyScores": {
+            "초급": {
+              "correct": 8,
+              "total": 8
+            },
+            "중급": {
+              "correct": 8,
+              "total": 8
+            },
+            "상급": {
+              "correct": 2,
+              "total": 4
+            }
+          }
+        },
+        {
+          "date": "2026-11-19",
+          "timestamp": "2026-11-19T21:20:00.000Z",
+          "mode": "normal",
+          "totalQuestions": 20,
+          "correctAnswers": 15,
+          "wrongAnswers": 5,
+          "score": 75,
+          "subjectScores": {
+            "소프트웨어 설계": {
+              "correct": 4,
+              "total": 4
+            },
+            "소프트웨어 개발": {
+              "correct": 2,
+              "total": 4
+            },
+            "데이터베이스 구축": {
+              "correct": 2,
+              "total": 4
+            },
+            "프로그래밍 언어 활용": {
+              "correct": 3,
+              "total": 4
+            },
+            "정보시스템 구축관리": {
+              "correct": 4,
+              "total": 4
+            }
+          },
+          "difficultyScores": {
+            "초급": {
+              "correct": 8,
+              "total": 8
+            },
+            "중급": {
+              "correct": 6,
+              "total": 8
+            },
+            "상급": {
+              "correct": 1,
+              "total": 4
+            }
+          }
+        },
+        {
+          "date": "2026-11-16",
+          "timestamp": "2026-11-16T21:10:00.000Z",
+          "mode": "normal",
+          "totalQuestions": 20,
+          "correctAnswers": 16,
+          "wrongAnswers": 4,
+          "score": 80,
+          "subjectScores": {
+            "소프트웨어 설계": {
+              "correct": 3,
+              "total": 4
+            },
+            "소프트웨어 개발": {
+              "correct": 4,
+              "total": 4
+            },
+            "데이터베이스 구축": {
+              "correct": 3,
+              "total": 4
+            },
+            "프로그래밍 언어 활용": {
+              "correct": 2,
+              "total": 4
+            },
+            "정보시스템 구축관리": {
+              "correct": 4,
+              "total": 4
+            }
+          },
+          "difficultyScores": {
+            "초급": {
+              "correct": 8,
+              "total": 8
+            },
+            "중급": {
+              "correct": 8,
+              "total": 8
+            },
+            "상급": {
+              "correct": 0,
+              "total": 4
+            }
+          }
+        },
+        {
+          "date": "2026-11-13",
+          "timestamp": "2026-11-13T21:00:00.000Z",
+          "mode": "normal",
+          "totalQuestions": 20,
+          "correctAnswers": 14,
+          "wrongAnswers": 6,
+          "score": 70,
+          "subjectScores": {
+            "소프트웨어 설계": {
+              "correct": 3,
+              "total": 4
+            },
+            "소프트웨어 개발": {
+              "correct": 3,
+              "total": 4
+            },
+            "데이터베이스 구축": {
+              "correct": 3,
+              "total": 4
+            },
+            "프로그래밍 언어 활용": {
+              "correct": 3,
+              "total": 4
+            },
+            "정보시스템 구축관리": {
+              "correct": 2,
+              "total": 4
+            }
+          },
+          "difficultyScores": {
+            "초급": {
+              "correct": 8,
+              "total": 8
+            },
+            "중급": {
+              "correct": 6,
+              "total": 8
+            },
+            "상급": {
+              "correct": 0,
+              "total": 4
+            }
+          }
+        }
+      ]
+    },
+    {
+      "profile": {
+        "nickname": "합격기원_77",
+        "createdAt": "2026-11-10T09:00:00.000Z"
+      },
+      "records": [
+        {
+          "date": "2026-11-29",
+          "timestamp": "2026-11-29T22:50:00.000Z",
+          "mode": "normal",
+          "totalQuestions": 20,
+          "correctAnswers": 14,
+          "wrongAnswers": 6,
+          "score": 70,
+          "subjectScores": {
+            "소프트웨어 설계": {
+              "correct": 4,
+              "total": 4
+            },
+            "소프트웨어 개발": {
+              "correct": 2,
+              "total": 4
+            },
+            "데이터베이스 구축": {
+              "correct": 3,
+              "total": 4
+            },
+            "프로그래밍 언어 활용": {
+              "correct": 3,
+              "total": 4
+            },
+            "정보시스템 구축관리": {
+              "correct": 2,
+              "total": 4
+            }
+          },
+          "difficultyScores": {
+            "초급": {
+              "correct": 8,
+              "total": 8
+            },
+            "중급": {
+              "correct": 5,
+              "total": 8
+            },
+            "상급": {
+              "correct": 1,
+              "total": 4
+            }
+          }
+        },
+        {
+          "date": "2026-11-26",
+          "timestamp": "2026-11-26T22:40:00.000Z",
+          "mode": "normal",
+          "totalQuestions": 20,
+          "correctAnswers": 12,
+          "wrongAnswers": 8,
+          "score": 60,
+          "subjectScores": {
+            "소프트웨어 설계": {
+              "correct": 3,
+              "total": 4
+            },
+            "소프트웨어 개발": {
+              "correct": 2,
+              "total": 4
+            },
+            "데이터베이스 구축": {
+              "correct": 2,
+              "total": 4
+            },
+            "프로그래밍 언어 활용": {
+              "correct": 2,
+              "total": 4
+            },
+            "정보시스템 구축관리": {
+              "correct": 3,
+              "total": 4
+            }
+          },
+          "difficultyScores": {
+            "초급": {
+              "correct": 8,
+              "total": 8
+            },
+            "중급": {
+              "correct": 4,
+              "total": 8
+            },
+            "상급": {
+              "correct": 0,
+              "total": 4
+            }
+          }
+        },
+        {
+          "date": "2026-11-23",
+          "timestamp": "2026-11-23T22:30:00.000Z",
+          "mode": "normal",
+          "totalQuestions": 20,
+          "correctAnswers": 13,
+          "wrongAnswers": 7,
+          "score": 65,
+          "subjectScores": {
+            "소프트웨어 설계": {
+              "correct": 3,
+              "total": 4
+            },
+            "소프트웨어 개발": {
+              "correct": 3,
+              "total": 4
+            },
+            "데이터베이스 구축": {
+              "correct": 4,
+              "total": 4
+            },
+            "프로그래밍 언어 활용": {
+              "correct": 1,
+              "total": 4
+            },
+            "정보시스템 구축관리": {
+              "correct": 2,
+              "total": 4
+            }
+          },
+          "difficultyScores": {
+            "초급": {
+              "correct": 8,
+              "total": 8
+            },
+            "중급": {
+              "correct": 5,
+              "total": 8
+            },
+            "상급": {
+              "correct": 0,
+              "total": 4
+            }
+          }
+        },
+        {
+          "date": "2026-11-20",
+          "timestamp": "2026-11-20T22:20:00.000Z",
+          "mode": "normal",
+          "totalQuestions": 20,
+          "correctAnswers": 12,
+          "wrongAnswers": 8,
+          "score": 60,
+          "subjectScores": {
+            "소프트웨어 설계": {
+              "correct": 4,
+              "total": 4
+            },
+            "소프트웨어 개발": {
+              "correct": 1,
+              "total": 4
+            },
+            "데이터베이스 구축": {
+              "correct": 3,
+              "total": 4
+            },
+            "프로그래밍 언어 활용": {
+              "correct": 1,
+              "total": 4
+            },
+            "정보시스템 구축관리": {
+              "correct": 3,
+              "total": 4
+            }
+          },
+          "difficultyScores": {
+            "초급": {
+              "correct": 8,
+              "total": 8
+            },
+            "중급": {
+              "correct": 4,
+              "total": 8
+            },
+            "상급": {
+              "correct": 0,
+              "total": 4
+            }
+          }
+        },
+        {
+          "date": "2026-11-17",
+          "timestamp": "2026-11-17T22:10:00.000Z",
+          "mode": "normal",
+          "totalQuestions": 20,
+          "correctAnswers": 10,
+          "wrongAnswers": 10,
+          "score": 50,
+          "subjectScores": {
+            "소프트웨어 설계": {
+              "correct": 0,
+              "total": 4
+            },
+            "소프트웨어 개발": {
+              "correct": 3,
+              "total": 4
+            },
+            "데이터베이스 구축": {
+              "correct": 1,
+              "total": 4
+            },
+            "프로그래밍 언어 활용": {
+              "correct": 4,
+              "total": 4
+            },
+            "정보시스템 구축관리": {
+              "correct": 2,
+              "total": 4
+            }
+          },
+          "difficultyScores": {
+            "초급": {
+              "correct": 8,
+              "total": 8
+            },
+            "중급": {
+              "correct": 2,
+              "total": 8
+            },
+            "상급": {
+              "correct": 0,
+              "total": 4
+            }
+          }
+        },
+        {
+          "date": "2026-11-14",
+          "timestamp": "2026-11-14T22:00:00.000Z",
+          "mode": "normal",
+          "totalQuestions": 20,
+          "correctAnswers": 9,
+          "wrongAnswers": 11,
+          "score": 45,
+          "subjectScores": {
+            "소프트웨어 설계": {
+              "correct": 2,
+              "total": 4
+            },
+            "소프트웨어 개발": {
+              "correct": 2,
+              "total": 4
+            },
+            "데이터베이스 구축": {
+              "correct": 1,
+              "total": 4
+            },
+            "프로그래밍 언어 활용": {
+              "correct": 3,
+              "total": 4
+            },
+            "정보시스템 구축관리": {
+              "correct": 1,
+              "total": 4
+            }
+          },
+          "difficultyScores": {
+            "초급": {
+              "correct": 7,
+              "total": 8
+            },
+            "중급": {
+              "correct": 2,
+              "total": 8
+            },
+            "상급": {
+              "correct": 0,
+              "total": 4
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

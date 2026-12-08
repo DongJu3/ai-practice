@@ -43,17 +43,22 @@ const storage = {
     },
 
     // 학습 기록 저장/로드
-    saveStudyRecord(totalQuestions, correctAnswers, wrongAnswers, subjectScores) {
+    // extra: { mode, difficultyScores } (선택) - 3단계에서 추가된 필드
+    saveStudyRecord(totalQuestions, correctAnswers, wrongAnswers, subjectScores, extra = {}) {
         const records = this.getStudyRecords();
         const score = Math.round((correctAnswers / totalQuestions) * 100);
+        const now = new Date();
 
         records.unshift({
-            date: new Date().toISOString().split('T')[0],
+            date: now.toISOString().split('T')[0],
+            timestamp: now.toISOString(),
+            mode: extra.mode || 'normal',
             totalQuestions,
             correctAnswers,
             wrongAnswers,
             score,
-            subjectScores
+            subjectScores,
+            difficultyScores: extra.difficultyScores || {}
         });
 
         // 최근 100개 기록만 유지
@@ -71,6 +76,42 @@ const storage = {
 
     clearStudyRecords() {
         localStorage.removeItem('studyRecords');
+    },
+
+    // 학습 기록 전체 교체 (가져오기 병합 후 사용, 최신순 100개 유지)
+    setStudyRecords(records) {
+        localStorage.setItem('studyRecords', JSON.stringify(records.slice(0, 100)));
+    },
+
+    // 프로필 (닉네임)
+    getProfile() {
+        const data = localStorage.getItem('profile');
+        const profile = data ? JSON.parse(data) : null;
+        return profile && typeof profile.nickname === 'string'
+            ? profile
+            : { nickname: '', createdAt: null, updatedAt: null };
+    },
+
+    saveProfile(nickname) {
+        const profile = this.getProfile();
+        const now = new Date().toISOString();
+        const updated = {
+            nickname,
+            createdAt: profile.createdAt || now,
+            updatedAt: now
+        };
+        localStorage.setItem('profile', JSON.stringify(updated));
+        return updated;
+    },
+
+    // 가져오기로 불러온 다른 플레이어 결과 (리더보드용)
+    getImportedPlayers() {
+        const data = localStorage.getItem('importedPlayers');
+        return data ? JSON.parse(data) : [];
+    },
+
+    saveImportedPlayers(players) {
+        localStorage.setItem('importedPlayers', JSON.stringify(players));
     },
 
     // 현재 퀴즈 상태 저장/로드

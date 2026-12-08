@@ -874,3 +874,281 @@ body {
         grid-template-columns: 1fr;
     }
 }
+
+/* ===== 3단계: 상단 메뉴, 프로필, 리더보드, 통계 ===== */
+.top-nav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 20px;
+    background-color: var(--card-bg);
+    border-bottom: 1px solid var(--border-color);
+    box-shadow: var(--shadow);
+}
+
+.top-nav-brand {
+    border: none;
+    background: none;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--primary-color);
+    cursor: pointer;
+}
+
+.top-nav-links {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.top-nav-btn {
+    border: 1px solid transparent;
+    background: none;
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-size: 0.95rem;
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+
+.top-nav-btn:hover {
+    background-color: var(--bg-color);
+    color: var(--text-primary);
+}
+
+.top-nav-btn.active {
+    border-color: var(--primary-color);
+    color: var(--primary-color);
+    font-weight: 600;
+}
+
+.app-container {
+    padding-top: 80px;
+    align-items: flex-start;
+}
+
+/* 난이도 배지 */
+.badge-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.difficulty-badge {
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-bottom: 15px;
+    background-color: var(--bg-color);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-color);
+}
+
+/* 정답률 막대 목록 (결과 화면, 통계 화면 공용) */
+.rate-item {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+}
+
+.rate-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+
+.rate-percent {
+    display: inline-block;
+    min-width: 44px;
+    text-align: right;
+    margin-left: 6px;
+    color: var(--text-primary);
+}
+
+.rate-bar {
+    height: 8px;
+    border-radius: 4px;
+    background-color: var(--border-color);
+    overflow: hidden;
+}
+
+.rate-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    background-color: var(--primary-color);
+    transition: width 0.4s ease;
+}
+
+.info-banner {
+    background-color: #fef9c3;
+    border: 1px solid #fde047;
+    border-radius: 8px;
+    padding: 12px 16px;
+    color: var(--text-primary);
+}
+
+.link-btn {
+    border: none;
+    background: none;
+    color: var(--primary-color);
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+    font-size: inherit;
+}
+
+/* 프로필 */
+.current-nickname {
+    margin-bottom: 12px;
+    color: var(--text-secondary);
+}
+
+.nickname-form,
+.button-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.text-input {
+    flex: 1;
+    min-width: 200px;
+    padding: 12px 14px;
+    border: 2px solid var(--border-color);
+    border-radius: 8px;
+    font-size: 1rem;
+}
+
+.text-input:focus {
+    outline: none;
+    border-color: var(--primary-color);
+}
+
+.form-message {
+    margin-top: 10px;
+    min-height: 1.4em;
+    font-size: 0.95rem;
+}
+
+.form-message.success { color: #15803d; }
+.form-message.error { color: #b91c1c; }
+
+.settings-desc {
+    color: var(--text-secondary);
+    font-size: 0.95rem;
+    margin-bottom: 12px;
+}
+
+/* 리더보드 */
+.leaderboard-table .rank-cell {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.leaderboard-table .player-cell {
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+.leaderboard-table tr.my-row,
+.leaderboard-table tr.my-row:hover {
+    background-color: #fef9c3;
+}
+
+.source-tag {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    background-color: var(--bg-color);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-color);
+}
+
+.source-tag.me {
+    border-color: var(--primary-color);
+    color: var(--primary-color);
+}
+
+/* 통계 - 점수 추이 차트 */
+.h3-sub {
+    font-size: 0.85rem;
+    font-weight: 400;
+    color: var(--text-secondary);
+}
+
+.trend-chart {
+    position: relative;
+    background-color: var(--bg-color);
+    border-radius: 8px;
+    padding: 10px;
+}
+
+.trend-chart svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.chart-grid { stroke: var(--border-color); stroke-width: 1; }
+.chart-axis { fill: var(--text-secondary); font-size: 12px; }
+.chart-line { fill: none; stroke: var(--primary-color); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart-dot { fill: var(--primary-color); stroke: var(--bg-color); stroke-width: 2; }
+.chart-hit { fill: transparent; cursor: pointer; }
+.chart-label { fill: var(--text-primary); font-size: 13px; font-weight: 600; }
+
+.chart-tooltip {
+    position: absolute;
+    transform: translate(-50%, -115%);
+    margin-left: 10px;
+    margin-top: 10px;
+    background-color: var(--text-primary);
+    color: white;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    line-height: 1.4;
+    pointer-events: none;
+    white-space: nowrap;
+}
+
+.chart-empty {
+    padding: 40px 20px;
+    text-align: center;
+    color: var(--text-secondary);
+}
+
+.trend-table-details {
+    margin-top: 12px;
+}
+
+.trend-table-details summary {
+    cursor: pointer;
+    color: var(--primary-color);
+    font-weight: 500;
+    margin-bottom: 10px;
+}
+
+@media (max-width: 600px) {
+    .top-nav {
+        flex-direction: column;
+        padding: 8px 10px;
+    }
+
+    .app-container {
+        padding-top: 110px;
+    }
+}
