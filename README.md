@@ -102,17 +102,17 @@ npm run dev
 
 ---
 
-### 4. 🧊 **Fridge Recipe App** (냉장고 레시피 앱) — 준비 중
+### 4. 🧊 **Fridge Recipe App** (냉장고를 부탁해)
 **위치**: `fridge-recipe-app/`
 
-냉장고에 있는 재료로 만들 수 있는 레시피를 추천하는 앱 실습입니다. (준비 중)
+냉장고 사진이나 직접 입력한 재료로 AI가 레시피를 추천하는 Streamlit 앱입니다. 데모 계정·저장·대시보드 포함. 자세한 내용은 `fridge-recipe-app/README.md`.
 
 ---
 
-### 5. 👥 **AI Dev Team** (AI 개발 팀) — 준비 중
+### 5. 👥 **AI Dev Team** (AI 개발 팀)
 **위치**: `ai-dev-team/`
 
-여러 AI 에이전트가 역할을 나눠 함께 개발하는 팀 워크플로 실습입니다. (준비 중)
+에이전트 5명 팀(PM·백엔드·프론트엔드·AI 연동·QA)이 만든 앱: AI 공감 다이어리(`empathy-diary/`), PDF 요약 AI(`pdf-summary/`). 자세한 내용은 `ai-dev-team/README.md`.
 
 ---
 
@@ -198,10 +198,10 @@ ai-practice/
 │       ├── vite.config.ts
 │       └── README.md
 │
-├── fridge-recipe-app/          # 준비 중
+├── fridge-recipe-app/          # 냉장고를 부탁해 (Streamlit)
 │   └── README.md
 │
-├── ai-dev-team/                # 준비 중
+├── ai-dev-team/                # 공감 다이어리 · PDF 요약 (Flask)
 │   └── README.md
 │
 ├── mcp-practice/               # 준비 중

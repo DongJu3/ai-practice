@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF 요약 AI</title>
+<style>
+  :root {
+    --bg: #F5F7FA;
+    --card: #FFFFFF;
+    --accent: #2F5D8A;
+    --accent-strong: #234767;
+    --accent-soft: #E6EEF6;
+    --text: #1F2933;
+    --text-sub: #4A5563;
+    --border: #D5DCE4;
+    --warn-bg: #FFF4D6;
+    --warn-border: #D9A93A;
+    --info-bg: #EAF2FB;
+    --info-border: #7FA3C7;
+    --error-bg: #FDECEA;
+    --error-border: #C7564A;
+    --error-text: #8A2A20;
+    --ok-bg: #E7F5EC;
+    --ok-border: #4E9A6B;
+    --focus: #2F5D8A;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.65;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 24px 16px 48px; }
+  header { text-align: center; padding: 16px 0 8px; }
+  h1 { margin: 0; font-size: 1.75rem; letter-spacing: -0.02em; }
+  .subtitle { margin: 4px 0 0; color: var(--text-sub); }
+  h2 { margin: 0; font-size: 1.2rem; }
+
+  .notice {
+    margin: 16px 0;
+    padding: 14px 16px;
+    background: var(--warn-bg);
+    border: 2px solid var(--warn-border);
+    border-radius: var(--radius);
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .notice-icon {
+    flex: none;
+    font-weight: 700;
+    border: 2px solid var(--text);
+    border-radius: 50%;
+    width: 1.6em; height: 1.6em;
+    display: inline-flex; align-items: center; justify-content: center;
+    line-height: 1;
+  }
+  .notice p { margin: 0; }
+  .notice p + p { margin-top: 4px; }
+  .notice strong { display: block; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin: 16px 0;
+    box-shadow: 0 2px 10px rgba(31, 41, 51, 0.06);
+  }
+
+  /* 드롭 영역 */
+  .dropzone {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 24px 16px;
+    text-align: center;
+    background: #FAFBFD;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .dropzone.dragging {
+    border-color: var(--accent);
+    border-width: 3px;
+    background: var(--accent-soft);
+  }
+  .dropzone.disabled { opacity: 0.7; }
+  .dropzone p { margin: 0; }
+  .drop-hint { font-weight: 600; }
+  .drop-limit { margin-top: 8px !important; color: var(--text-sub); font-size: 0.95rem; }
+  .dragging-text { display: none; font-weight: 700; color: var(--accent-strong); }
+  .dropzone.dragging .dragging-text { display: block; }
+  .dropzone.dragging .drop-default { display: none; }
+
+  /* 실제 file input: 화면에서는 숨기되 키보드 포커스는 가능 */
+  .file-input {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
+  .file-label {
+    display: inline-block;
+    margin-top: 10px;
+    padding: 10px 24px;
+    border-radius: 999px;
+    border: 2px solid var(--accent);
+    background: #FFFFFF;
+    color: var(--accent-strong);
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .file-label:hover { background: var(--accent-soft); }
+  .file-input:focus-visible + .file-label { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .file-input:disabled + .file-label { cursor: not-allowed; border-color: #A9B4C0; color: #4A5563; background: #EEF1F4; }
+
+  .selected { margin: 14px 0 0; }
+  .selected .label { color: var(--text-sub); }
+  .selected .name { font-weight: 700; }
+
+  .actions {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 16px;
+  }
+  button { font: inherit; cursor: pointer; border-radius: 999px; border: 2px solid transparent; }
+  .btn-mode {
+    background: var(--accent);
+    border-color: var(--accent-strong);
+    color: #FFFFFF;
+    padding: 12px 28px;
+    font-weight: 700;
+    font-size: 1.05rem;
+    min-width: 160px;
+  }
+  .btn-mode:hover:not(:disabled) { background: var(--accent-strong); }
+  .btn-mode:disabled { cursor: not-allowed; background: #C9D2DC; border-color: #A9B4C0; color: #2E3A46; }
+  .btn-ghost {
+    background: #FFFFFF;
+    border-color: var(--accent);
+    color: var(--accent-strong);
+    padding: 6px 16px;
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+  .btn-ghost:hover { background: var(--accent-soft); }
+
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+  .status { margin: 12px 0 0; text-align: center; min-height: 1.65em; }
+  .status.loading::before {
+    content: "";
+    display: inline-block;
+    width: 0.9em; height: 0.9em;
+    margin-right: 8px;
+    vertical-align: -0.1em;
+    border: 2px solid var(--accent);
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .alert {
+    margin: 12px 0 0;
+    padding: 12px 14px;
+    border-radius: var(--radius);
+    background: var(--error-bg);
+    border: 2px solid var(--error-border);
+    color: var(--error-text);
+  }
+  .alert::before { content: "안내: "; font-weight: 700; }
+  [hidden] { display: none !important; }
+
+  /* 결과 */
+  .result-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px 12px;
+    flex-wrap: wrap;
+  }
+  .result-title:focus { outline: none; }
+  .result-title:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .result-meta { margin: 4px 0 0; color: var(--text-sub); font-size: 0.95rem; }
+  .result-meta .file-name { color: var(--text); font-weight: 700; }
+  .copy-status { margin: 6px 0 0; min-height: 1.4em; font-size: 0.95rem; text-align: right; }
+  .copy-status.ok { color: #2B6540; font-weight: 600; }
+  .copy-status.fail { color: var(--error-text); font-weight: 600; }
+
+  .info {
+    margin: 12px 0 0;
+    padding: 10px 14px;
+    border-radius: var(--radius);
+    background: var(--info-bg);
+    border: 2px solid var(--info-border);
+  }
+  .info p { margin: 0; }
+  .info p + p { margin-top: 4px; }
+  .info::before { content: "참고"; display: block; font-weight: 700; font-size: 0.9rem; }
+  .cache-note {
+    margin: 12px 0 0;
+    padding: 8px 14px;
+    border-radius: var(--radius);
+    background: var(--ok-bg);
+    border: 2px solid var(--ok-border);
+    font-size: 0.95rem;
+  }
+  .cache-note::before { content: "저장된 결과: "; font-weight: 700; }
+
+  .summary {
+    margin: 16px 0 0;
+    padding: 16px;
+    border-radius: var(--radius);
+    background: #FAFBFD;
+    border: 1px solid var(--border);
+    white-space: pre-wrap;
+    font-size: 1.05rem;
+    line-height: 1.75;
+  }
+  .disclaimer { margin: 14px 0 0; font-size: 0.95rem; color: var(--text-sub); }
+
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
+
+  @media (max-width: 480px) {
+    .wrap { padding: 16px 12px 40px; }
+    .card { padding: 16px; }
+    h1 { font-size: 1.5rem; }
+    .btn-mode { flex: 1 1 100%; min-width: 0; }
+    .copy-status { text-align: left; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>PDF 요약 AI</h1>
+    <p class="subtitle">PDF를 올리면 핵심만 정리해 드려요</p>
+  </header>
+
+  <aside class="notice" role="note" aria-label="개인 정보 안내">
+    <span class="notice-icon" aria-hidden="true">!</span>
+    <div>
+      <p><strong>개인 정보가 들어 있는 PDF는 올리지 마세요. PDF에서 뽑은 글은 요약을 위해 AI 서비스로 전송됩니다.</strong></p>
+      <p>AI 요약은 틀릴 수 있어요. 중요한 내용은 원문을 꼭 확인하세요.</p>
+    </div>
+  </aside>
+
+  <main>
+    <section class="card" aria-labelledby="upload-title">
+      <h2 id="upload-title" class="sr-only">PDF 올리기</h2>
+      <div class="dropzone" id="dropzone">
+        <div class="drop-default">
+          <p class="drop-hint">여기로 PDF를 끌어다 놓거나</p>
+          <input type="file" id="file-input" class="file-input" name="file"
+            accept=".pdf,application/pdf" aria-describedby="drop-limit">
+          <label for="file-input" class="file-label">파일 고르기</label>
+          <p class="drop-limit" id="drop-limit">(PDF, 10MB 이하)</p>
+        </div>
+        <p class="dragging-text" aria-hidden="true">여기에 놓으면 이 PDF를 골라요</p>
+      </div>
+
+      <p class="selected" id="selected" aria-live="polite">
+        <span class="label">선택한 파일: </span><span class="name" id="selected-name">아직 고르지 않았어요</span><span id="selected-size"></span>
+      </p>
+
+      <div class="actions" role="group" aria-label="요약 방식 고르기">
+        <button type="button" class="btn-mode" id="btn-normal" data-mode="normal">일반 요약</button>
+        <button type="button" class="btn-mode" id="btn-short" data-mode="short">간단 요약</button>
+      </div>
+
+      <p class="status" id="status" aria-live="polite"></p>
+      <div class="alert" id="form-error" role="alert" hidden></div>
+    </section>
+
+    <section class="card" id="result" aria-live="polite" aria-labelledby="result-title" hidden>
+      <div class="result-head">
+        <div>
+          <h2 id="result-title" class="result-title" tabindex="-1">요약 결과</h2>
+          <p class="result-meta">
+            <span class="file-name" id="result-file"></span>
+            <span aria-hidden="true"> · </span><span id="result-pages"></span>
+            <span aria-hidden="true"> · </span><span id="result-mode"></span>
+          </p>
+        </div>
+        <button type="button" class="btn-ghost" id="copy-btn">복사</button>
+      </div>
+      <p class="copy-status" id="copy-status" aria-live="polite"></p>
+
+      <p class="cache-note" id="cache-note" hidden></p>
+      <div class="info" id="trunc-info" hidden>
+        <p id="trunc-chars" hidden></p>
+        <p id="trunc-pages" hidden></p>
+      </div>
+
+      <div class="summary" id="result-summary"></div>
+      <p class="disclaimer">* AI 요약은 틀릴 수 있어요. 중요한 내용은 원문을 꼭 확인하세요.</p>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var MAX_BYTES = 10 * 1024 * 1024;
+  var FETCH_TIMEOUT_MS = 160000;
+  var CACHE_PREFIX = "pdfSummary:";
+  var CACHE_MAX = 20;
+  var MODE_NAMES = { normal: "일반 요약", short: "간단 요약" };
+
+  var MSG = {
+    noFile: "요약할 PDF 파일을 골라 주세요.",
+    notPdf: "PDF 파일만 올릴 수 있어요.",
+    emptyFile: "빈 파일이에요. 내용이 있는 PDF를 올려 주세요.",
+    tooBig: "10MB 이하의 PDF만 올릴 수 있어요.",
+    multi: "PDF는 한 번에 하나만 올릴 수 있어요.",
+    network: "서버에 연결하지 못했어요. 서버가 켜져 있는지 확인해 주세요.",
+    timeout: "응답이 너무 늦어요. 잠시 후 다시 시도해 주세요.",
+    unknown: "요약 중 문제가 생겼어요. 잠시 후 다시 시도해 주세요.",
+    badAnswer: "AI 답을 이해하지 못했어요. 다시 시도해 주세요.",
+    loading: "AI가 문서를 읽고 있어요… (최대 2분 30초쯤 걸릴 수 있어요)",
+    cached: "이전에 만든 요약을 다시 보여 드려요.",
+    copied: "복사했어요.",
+    copyFail: "복사하지 못했어요. 요약을 직접 선택해서 복사해 주세요.",
+    noneSelected: "아직 고르지 않았어요"
+  };
+
+  var fileInput = document.getElementById("file-input");
+  var dropzone = document.getElementById("dropzone");
+  var selectedName = document.getElementById("selected-name");
+  var selectedSize = document.getElementById("selected-size");
+  var modeButtons = [document.getElementById("btn-normal"), document.getElementById("btn-short")];
+  var statusEl = document.getElementById("status");
+  var formError = document.getElementById("form-error");
+  var uploadCard = dropzone.closest(".card");
+
+  var resultSec = document.getElementById("result");
+  var resultTitle = document.getElementById("result-title");
+  var resultFile = document.getElementById("result-file");
+  var resultPages = document.getElementById("result-pages");
+  var resultMode = document.getElementById("result-mode");
+  var resultSummary = document.getElementById("result-summary");
+  var cacheNote = document.getElementById("cache-note");
+  var truncInfo = document.getElementById("trunc-info");
+  var truncChars = document.getElementById("trunc-chars");
+  var truncPages = document.getElementById("trunc-pages");
+  var copyBtn = document.getElementById("copy-btn");
+  var copyStatus = document.getElementById("copy-status");
+
+  var busy = false;
+  var currentFile = null;
+  var currentHash = null;     // { file: File, promise: Promise<string|null> }
+  var currentSummary = "";
+  var copyTimer = null;
+
+  /* ---------- 작은 도우미 ---------- */
+  function showText(el, text) {
+    el.textContent = text;
+    el.hidden = !text;
+  }
+  function formatNumber(n) {
+    try { return Number(n).toLocaleString("ko-KR"); } catch (e) { return String(n); }
+  }
+  function formatSize(bytes) {
+    if (bytes >= 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + "MB";
+    if (bytes >= 1024) return Math.max(1, Math.round(bytes / 1024)) + "KB";
+    return bytes + "바이트";
+  }
+  function isCount(n) {
+    return typeof n === "number" && isFinite(n) && n >= 0 && Math.floor(n) === n;
+  }
+
+  /* ---------- 브라우저 사전 검사 (F-3) ---------- */
+  function checkFile(file) {
+    if (!file) return MSG.noFile;
+    var name = typeof file.name === "string" ? file.name : "";
+    if (!/\.pdf$/i.test(name)) return MSG.notPdf;
+    if (file.size === 0) return MSG.emptyFile;
+    if (file.size > MAX_BYTES) return MSG.tooBig;
+    return "";
+  }
+
+  function setFile(file) {
+    showText(formError, "");
+    var problem = checkFile(file);
+    if (problem) {
+      currentFile = null;
+      currentHash = null;
+      fileInput.value = "";
+      selectedName.textContent = MSG.noneSelected;
+      selectedSize.textContent = "";
+      showText(formError, problem);
+      return;
+    }
+    currentFile = file;
+    currentHash = null;
+    selectedName.textContent = file.name;               // textContent 로만
+    selectedSize.textContent = " (" + formatSize(file.size) + ")";
+  }
+
+  fileInput.addEventListener("change", function () {
+    if (busy) return;
+    var files = fileInput.files;
+    if (!files || files.length === 0) return;           // 취소: 기존 선택 유지
+    setFile(files[0]);
+  });
+
+  /* ---------- 드래그 앤 드롭 (보조 수단) ---------- */
+  var dragDepth = 0;
+  function hasFiles(e) {
+    var types = e.dataTransfer && e.dataTransfer.types;
+    if (!types) return false;
+    for (var i = 0; i < types.length; i++) if (types[i] === "Files") return true;
+    return false;
+  }
+  dropzone.addEventListener("dragenter", function (e) {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    dragDepth++;
+    if (!busy) dropzone.classList.add("dragging");
+  });
+  dropzone.addEventListener("dragover", function (e) {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = busy ? "none" : "copy";
+  });
+  dropzone.addEventListener("dragleave", function () {
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth === 0) dropzone.classList.remove("dragging");
+  });
+  dropzone.addEventListener("drop", function (e) {
+    e.preventDefault();
+    dragDepth = 0;
+    dropzone.classList.remove("dragging");
+    if (busy) return;
+    var files = e.dataTransfer && e.dataTransfer.files;
+    if (!files || files.length === 0) return;
+    if (files.length > 1) {
+      showText(formError, MSG.multi);
+      return;
+    }
+    fileInput.value = "";                                // 입력값과 드롭 파일이 섞이지 않게
+    setFile(files[0]);
+  });
+  // 드롭 영역 밖에 떨어뜨려도 브라우저가 PDF를 열어 페이지를 떠나지 않게
+  window.addEventListener("dragover", function (e) { if (hasFiles(e)) e.preventDefault(); });
+  window.addEventListener("drop", function (e) { if (hasFiles(e)) e.preventDefault(); });
+
+  /* ---------- 해시 (F-15) ---------- */
+  function canHash() {
+    return !!(window.isSecureContext && window.crypto && window.crypto.subtle &&
+      typeof window.crypto.subtle.digest === "function" && typeof Blob.prototype.arrayBuffer === "function");
+  }
+  function hashFile(file) {
+    if (currentHash && currentHash.file === file) return currentHash.promise;
+    var promise;
+    if (!canHash()) {
+      promise = Promise.resolve(null);
+    } else {
+      promise = file.arrayBuffer().then(function (buf) {
+        return window.crypto.subtle.digest("SHA-256", buf);
+      }).then(function (digest) {
+        var bytes = new Uint8Array(digest);
+        var hex = "";
+        for (var i = 0; i < bytes.length; i++) hex += (bytes[i] < 16 ? "0" : "") + bytes[i].toString(16);
+        return hex;
+      }).catch(function () { return null; });           // 해시 실패 → 캐시 없이 진행
+    }
+    currentHash = { file: file, promise: promise };
+    return promise;
+  }
+
+  /* ---------- sessionStorage 캐시 ---------- */
+  function cleanResult(data, mode) {
+    if (!data || typeof data !== "object") return null;
+    if (typeof data.summary !== "string" || !data.summary.trim()) return null;
+    return {
+      summary: data.summary.trim(),
+      mode: MODE_NAMES[data.mode] ? data.mode : mode,
+      pages: isCount(data.pages) ? data.pages : null,
+      truncated: data.truncated === true,
+      used_chars: isCount(data.used_chars) ? data.used_chars : null,
+      total_chars: isCount(data.total_chars) ? data.total_chars : null,
+      page_limited: data.page_limited === true,
+      cached: data.cached === true
+    };
+  }
+  function cacheKey(hash, mode) { return CACHE_PREFIX + hash + ":" + mode; }
+
+  function cacheGet(hash, mode) {
+    if (!hash) return null;
+    try {
+      var key = cacheKey(hash, mode);
+      var raw = window.sessionStorage.getItem(key);
+      if (!raw) return null;
+      var entry = JSON.parse(raw);
+      var result = entry && cleanResult(entry.result, mode);
+      if (!result) { window.sessionStorage.removeItem(key); return null; }
+      entry.savedAt = Date.now();                        // 최근 사용으로 갱신
+      try { window.sessionStorage.setItem(key, JSON.stringify(entry)); } catch (e) { /* 무시 */ }
+      return result;
+    } catch (e) {
+      return null;
+    }
+  }
+  function cachePrune() {
+    var items = [];
+    for (var i = 0; i < window.sessionStorage.length; i++) {
+      var k = window.sessionStorage.key(i);
+      if (!k || k.indexOf(CACHE_PREFIX) !== 0) continue;
+      var t = 0;
+      try { t = Number(JSON.parse(window.sessionStorage.getItem(k)).savedAt) || 0; } catch (e) { t = 0; }
+      items.push({ key: k, t: t });
+    }
+    if (items.length <= CACHE_MAX) return;
+    items.sort(function (a, b) { return a.t - b.t; });   // 오래된 것부터
+    for (var j = 0; j < items.length - CACHE_MAX; j++) window.sessionStorage.removeItem(items[j].key);
+  }
+  function cacheSet(hash, mode, result) {
+    if (!hash) return;
+    var stored = {
+      summary: result.summary, mode: result.mode, pages: result.pages,
+      truncated: result.truncated, used_chars: result.used_chars,
+      total_chars: result.total_chars, page_limited: result.page_limited
+    };
+    var value = JSON.stringify({ savedAt: Date.now(), result: stored });
+    try {
+      window.sessionStorage.setItem(cacheKey(hash, mode), value);
+      cachePrune();
+    } catch (e) {
+      // 공간 부족 등: 오래된 것을 지우고 한 번 더 시도, 그래도 안 되면 조용히 무시
+      try {
+        cachePrune();
+        window.sessionStorage.setItem(cacheKey(hash, mode), value);
+      } catch (e2) { /* 무시 */ }
+    }
+  }
+
+  /* ---------- 상태 ---------- */
+  function setBusy(on) {
+    busy = on;
+    modeButtons.forEach(function (b) { b.disabled = on; });
+    fileInput.disabled = on;
+    dropzone.classList.toggle("disabled", on);
+    uploadCard.setAttribute("aria-busy", on ? "true" : "false");
+    statusEl.classList.toggle("loading", on);
+    statusEl.textContent = on ? MSG.loading : "";
+  }
+
+  /* ---------- 서버 호출 ---------- */
+  function requestSummary(file, mode) {
+    var controller = typeof AbortController === "function" ? new AbortController() : null;
+    var timer = controller ? setTimeout(function () { controller.abort(); }, FETCH_TIMEOUT_MS) : null;
+
+    var body = new FormData();
+    body.append("file", file, file.name);
+    body.append("mode", mode);
+
+    return fetch("/api/summarize", {
+      method: "POST",
+      body: body,
+      signal: controller ? controller.signal : undefined
+    }).then(function (res) {
+      return res.json().catch(function () { return null; }).then(function (data) {
+        if (res.ok) {
+          var result = cleanResult(data, mode);
+          return result ? { ok: true, result: result } : { ok: false, error: MSG.badAnswer };
+        }
+        if (data && typeof data.error === "string" && data.error.trim()) {
+          return { ok: false, error: data.error.trim() };
+        }
+        return { ok: false, error: res.status === 413 ? MSG.tooBig : MSG.unknown };
+      });
+    }, function (err) {
+      if (err && err.name === "AbortError") return { ok: false, error: MSG.timeout };
+      return { ok: false, error: MSG.network };
+    }).then(function (outcome) {
+      if (timer) clearTimeout(timer);
+      return outcome;
+    });
+  }
+
+  /* ---------- 결과 그리기 (textContent 만 사용) ---------- */
+  function renderResult(fileName, result, fromCache) {
+    resultFile.textContent = fileName;
+    resultPages.textContent = result.pages !== null ? formatNumber(result.pages) + "쪽" : "쪽수 알 수 없음";
+    resultMode.textContent = MODE_NAMES[result.mode] || MODE_NAMES.normal;
+
+    showText(cacheNote, fromCache || result.cached ? MSG.cached : "");
+
+    var charsText = "";
+    if (result.truncated) {
+      if (result.used_chars !== null && result.total_chars !== null) {
+        charsText = "문서가 길어서 앞부분 " + formatNumber(result.used_chars) +
+          "자만 요약했어요. (전체 " + formatNumber(result.total_chars) + "자)";
+      } else {
+        charsText = "문서가 길어서 앞부분만 요약했어요.";
+      }
+    }
+    showText(truncChars, charsText);
+    showText(truncPages, result.page_limited ? "문서가 길어서 앞 200쪽까지만 읽었어요." : "");
+    truncInfo.hidden = !charsText && !result.page_limited;
+
+    resultSummary.textContent = result.summary;
+    currentSummary = result.summary;
+    clearCopyStatus();
+
+    resultSec.hidden = false;
+    resultTitle.focus();
+  }
+
+  /* ---------- 요약 요청 흐름 ---------- */
+  function onModeClick(e) {
+    if (busy) return;                                    // 중복 전송 방지
+    var btn = e.currentTarget;
+    var mode = btn.getAttribute("data-mode");
+    if (!MODE_NAMES[mode]) return;
+
+    var file = currentFile;
+    var problem = checkFile(file);
+    if (problem) {
+      showText(formError, problem);
+      fileInput.focus();
+      return;
+    }
+
+    showText(formError, "");
+    setBusy(true);
+    var fileName = file.name;
+
+    hashFile(file).then(function (hash) {
+      var hit = cacheGet(hash, mode);
+      if (hit) return { ok: true, result: hit, fromCache: true, hash: hash };
+      return requestSummary(file, mode).then(function (outcome) {
+        outcome.hash = hash;
+        return outcome;
+      });
+    }).then(function (outcome) {
+      setBusy(false);
+      if (!outcome.ok) {
+        showText(formError, outcome.error);
+        btn.focus();
+        return;
+      }
+      if (!outcome.fromCache) cacheSet(outcome.hash, mode, outcome.result);   // 성공만 저장
+      renderResult(fileName, outcome.result, !!outcome.fromCache);
+    }).catch(function () {
+      setBusy(false);
+      showText(formError, MSG.unknown);
+      btn.focus();
+    });
+  }
+  modeButtons.forEach(function (b) { b.addEventListener("click", onModeClick); });
+
+  /* ---------- 복사 (F-9) ---------- */
+  function clearCopyStatus() {
+    if (copyTimer) { clearTimeout(copyTimer); copyTimer = null; }
+    copyStatus.textContent = "";
+    copyStatus.className = "copy-status";
+  }
+  copyBtn.addEventListener("click", function () {
+    clearCopyStatus();
+    var text = currentSummary;
+    var fail = function () {
+      copyStatus.className = "copy-status fail";
+      copyStatus.textContent = MSG.copyFail;
+    };
+    if (!text || !navigator.clipboard || typeof navigator.clipboard.writeText !== "function") {
+      fail();
+      return;
+    }
+    navigator.clipboard.writeText(text).then(function () {
+      copyStatus.className = "copy-status ok";
+      copyStatus.textContent = MSG.copied;
+      copyTimer = setTimeout(clearCopyStatus, 2000);
+    }, fail);
+  });
+})();
+</script>
+</body>
+</html>
