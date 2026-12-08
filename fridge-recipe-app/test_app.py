@@ -18,6 +18,7 @@ import zlib
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import ai_client  # noqa: E402
+import recipe_flow as rf  # noqa: E402
 import recognition as rec  # noqa: E402
 
 try:
@@ -46,6 +47,28 @@ class FakeRecognize:
         return out
 
 
+class FakeGenerate:
+    def __init__(self):
+        self.outcomes, self.calls, self.args = [], 0, []
+
+    def __call__(self, ingredients, cuisine, difficulty, avoid=()):
+        self.calls += 1
+        self.args.append((list(ingredients), cuisine, difficulty, list(avoid)))
+        out = self.outcomes.pop(0)
+        if isinstance(out, Exception):
+            raise out
+        return out
+
+
+def recipe(name="김치 달걀볶음밥", **extra):
+    base = {"name": name, "minutes": 15, "steps": ["김치를 볶는다", "달걀을 완전히 익힌다"],
+            "ingredients": [{"name": "달걀", "amount": "2개", "have": True},
+                            {"name": "밥", "amount": "1공기", "have": False}],
+            "removed": [], "avoid_found": [], "avoid_in_steps": []}
+    base.update(extra)
+    return base
+
+
 def no_network(*a, **k):
     raise AssertionError("테스트 중 실제 API 호출이 시도됨")
 
@@ -57,14 +80,18 @@ class AppScreen(unittest.TestCase):
         self.env_path = os.path.join(self.tmp.name, ".env")
         self.write_env("TEST-ONLY-NOT-A-REAL-KEY", "test/fake-image-model")
         self.fake = FakeRecognize()
-        self.saved = (ai_client.ENV_PATH, ai_client.recognize_ingredients, ai_client._urlopen)
+        self.gen = FakeGenerate()
+        self.saved = (ai_client.ENV_PATH, ai_client.recognize_ingredients, ai_client.generate_recipe,
+                      ai_client._urlopen)
         ai_client.ENV_PATH = self.env_path
         ai_client.recognize_ingredients = self.fake
+        ai_client.generate_recipe = self.gen
         ai_client._urlopen = no_network
         self.at = AppTest.from_file(os.path.join(HERE, "app.py"), default_timeout=10)
 
     def tearDown(self):
-        ai_client.ENV_PATH, ai_client.recognize_ingredients, ai_client._urlopen = self.saved
+        (ai_client.ENV_PATH, ai_client.recognize_ingredients, ai_client.generate_recipe,
+         ai_client._urlopen) = self.saved
         self.tmp.cleanup()
 
     def write_env(self, key, model):
@@ -227,6 +254,103 @@ class AppScreen(unittest.TestCase):
         self.upload()
         self.button().click().run()
         self.assertIn("🧺 사진에서 찾은 재료 (2개)", [h.value for h in self.at.subheader])
+
+    # ---- 단계 B: 재료 확인 → 옵션 → 레시피 ----
+
+    def start_manual(self, text="달걀, 김치"):
+        self.at.run()
+        self.at.radio(key="input_mode").set_value("⌨️ 사진 없이 직접 입력").run()
+        self.manual_text().input(text)
+        self.submit().click().run()
+
+    def chips(self):
+        return next(m for m in self.at.multiselect if m.key.startswith("chips_"))
+
+    def make(self):
+        self.at.button(key="make_recipe_btn").click().run()
+
+    def test_recipe_once_then_reruns_do_not_call_again(self):
+        self.gen.outcomes = [recipe(name="*김치* 볶음밥")]
+        self.start_manual()
+        self.assertEqual(self.chips().value, ["달걀", "김치"])
+        self.at.selectbox(key="cuisine").set_value("한식")
+        self.at.radio(key="difficulty").set_value("보통")
+        self.at.text_input(key="avoid_text").input("땅콩")
+        self.make()
+        self.assertFalse(self.at.exception)
+        self.assertEqual(self.gen.calls, 1)
+        self.assertEqual(self.gen.args[0], (["달걀", "김치"], "한식", "보통", ["땅콩"]))
+        heads = [h.value for h in self.at.subheader]
+        self.assertIn("🍲 \\*김치\\* 볶음밥", heads)  # AI 응답의 마크다운 문자는 이스케이프
+        md = "\n".join(self.texts("markdown"))
+        self.assertIn("약 **15분**", md)
+        self.assertIn("- ✔ 달걀 2개", md)
+        self.assertIn("- ✚ 밥 1공기 (필요)", md)
+        self.assertIn("1. 김치를 볶는다", md)
+        self.assertIn("ⓘ " + rf.SAFETY_NOTE, self.texts("caption"))
+        self.assertTrue(self.at.button(key="make_recipe_btn").disabled)  # 같은 조건 → [다른 레시피]
+        for _ in range(3):
+            self.at.run()
+        self.assertEqual(self.gen.calls, 1)
+        self.assertEqual(self.fake.calls, 0)
+
+    def test_edit_chips_remove_and_add(self):
+        self.gen.outcomes = [recipe()]
+        self.start_manual("달걀, 김치, 양파")
+        self.chips().set_value(["달걀", "양파", "두부"]).run()  # 김치 삭제, 두부 추가
+        self.make()
+        self.assertEqual(self.gen.args[0][0], ["달걀", "양파", "두부"])
+
+    def test_invalid_chips_warn_without_call(self):
+        self.start_manual()
+        for value, msg in (([], rec.MSG_NO_ITEMS), (["가" * 21], rec.MSG_ITEM_LIMIT),
+                           ([f"r{i}" for i in range(21)], rec.MSG_ITEM_LIMIT)):
+            with self.subTest(n=len(value)):
+                self.chips().set_value(value).run()
+                self.make()
+                self.assertIn(msg, self.texts("warning"))
+        self.assertEqual(self.gen.calls, 0)
+
+    def test_again_button_regenerates_same_conditions(self):
+        self.gen.outcomes = [recipe(), recipe(name="달걀말이")]
+        self.start_manual()
+        self.make()
+        self.at.button(key="again_btn").click().run()
+        self.assertEqual(self.gen.calls, 2)
+        self.assertEqual(self.gen.args[0], self.gen.args[1])
+        self.assertIn("🍲 달걀말이", [h.value for h in self.at.subheader])
+
+    def test_busy_keeps_edits_and_allows_retry(self):
+        self.gen.outcomes = [ai_client.AIBusyError("HTTP 429"), recipe()]
+        self.start_manual("달걀, 김치, 양파")
+        self.chips().set_value(["달걀", "양파"]).run()
+        self.at.selectbox(key="cuisine").set_value("양식").run()
+        self.make()
+        self.assertIn(ai_client.BUSY_MESSAGE, self.texts("warning"))
+        self.assertEqual(self.chips().value, ["달걀", "양파"])  # 편집한 재료 유지
+        self.assertEqual(self.at.selectbox(key="cuisine").value, "양식")
+        self.assertFalse(self.at.button(key="make_recipe_btn").disabled)
+        self.at.run()
+        self.assertEqual(self.gen.calls, 1)  # 다시 그려도 자동 재호출 없음
+        self.make()
+        self.assertEqual(self.gen.calls, 2)
+        self.assertNotIn(ai_client.BUSY_MESSAGE, self.texts("warning"))
+
+    def test_allergen_warning_shown(self):
+        self.gen.outcomes = [recipe(removed=["땅콩버터"], avoid_found=["땅콩"], avoid_in_steps=[])]
+        self.start_manual()
+        self.make()
+        self.assertTrue(any("제외하려던 재료(땅콩)가 들어 있어요." in w for w in self.texts("warning")))
+
+    def test_recipe_error_hides_detail(self):
+        self.gen.outcomes = [ai_client.AIRequestError("bad format: not json", user_message=ai_client.RECIPE_FAILED_MESSAGE)]
+        self.start_manual()
+        self.make()
+        shown = "\n".join(str(e.value) for kind in ("warning", "info", "success", "markdown", "caption")
+                          for e in getattr(self.at, kind))
+        self.assertIn(ai_client.RECIPE_FAILED_MESSAGE, shown)
+        self.assertNotIn("not json", shown)
+        self.assertNotIn("TEST-ONLY-NOT-A-REAL-KEY", shown)
 
 
 if __name__ == "__main__":

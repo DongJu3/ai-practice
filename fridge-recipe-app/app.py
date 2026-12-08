@@ -9,6 +9,7 @@
 import streamlit as st
 
 import ai_client
+import recipe_flow as rf
 import recognition as rec
 
 MODE_PHOTO = "📷 사진으로 찾기"
@@ -91,10 +92,91 @@ def render_handoff(state):
     """다음 단계로 넘길 재료 목록 (사진·직접 입력 공통 형식)."""
     items = state["ingredients"]
     if not items:
-        return
+        return False
     st.divider()
     st.subheader(f"🧺 {rec.SOURCE_LABEL.get(state['ingredients_source'], '재료')} ({len(items)}개)")
     st.markdown("\n".join(f"{i}. {rec.escape_md(name)}" for i, name in enumerate(items, 1)))
+    return True
+
+
+# ---------- Step 2: 재료 확인 → 옵션 → 레시피 ----------
+
+def chips_key(state):
+    # 재료 목록(출처)이 바뀌면 새 칩 위젯으로 초기화
+    return f"chips_{state['ingredients_version']}"
+
+
+def current_request(state):
+    return rf.build_request(state.get(chips_key(state), state["ingredients"]),
+                            state.get("cuisine"), state.get("difficulty"), state.get("avoid_text", ""))
+
+
+def on_make_recipe(state):
+    request, error = current_request(state)
+    if error:
+        state["recipe_input_error"] = error  # 규칙 위반: API 를 부르지 않는다
+        return
+    rf.request_recipe(state, request)
+
+
+def on_again(state):
+    result = state["recipe_result"]
+    if result is not None:
+        rf.request_recipe(state, result["request"], force=True)  # 같은 조건으로 한 번 더
+
+
+def render_recipe_card(state):
+    result = state["recipe_result"]
+    if result is None:
+        return
+    recipe = result["recipe"]
+    with st.container(border=True):
+        st.subheader(f"🍲 {rec.escape_md(recipe['name'])}")
+        st.markdown(f"⏱ 약 **{recipe['minutes']}분** · {result['request']['cuisine']} · {result['request']['difficulty']}")
+        warning = rf.avoid_warning(recipe)
+        if warning:
+            st.warning(warning)
+        st.markdown("**재료**")
+        st.markdown("\n".join(rf.ingredient_line(i) for i in recipe["ingredients"]) or "-")
+        st.markdown("**조리 순서**")
+        st.markdown("\n".join(f"{n}. {rec.escape_md(s)}" for n, s in enumerate(recipe["steps"], 1)))
+        st.caption("ⓘ " + rf.SAFETY_NOTE)
+        st.button("🔄 다른 레시피", key="again_btn", disabled=rf.needs_call(state),
+                  on_click=on_again, args=(state,))
+
+
+def render_step2(state):
+    rf.init_state(state)
+    st.subheader("✏️ 재료 확인하기")
+    st.multiselect(
+        "틀린 재료는 ✕로 지우고, 빠진 재료는 입력해서 추가하세요 (이름 고치기: 지우고 다시 입력)",
+        options=state["ingredients"], default=state["ingredients"],
+        accept_new_options=True, key=chips_key(state),
+    )
+
+    st.subheader("🍳 어떤 요리를 원하세요?")
+    col1, col2 = st.columns(2)
+    with col1:
+        st.selectbox("종류", ai_client.CUISINES, key="cuisine")
+    with col2:
+        st.radio("난이도", ai_client.DIFFICULTIES, horizontal=True, key="difficulty")
+    st.text_input("빼고 싶은 재료 (알레르기·싫어하는 재료, 쉼표로)", placeholder="예: 땅콩, 새우", key="avoid_text")
+
+    request, _ = current_request(state)
+    st.button("🍳 레시피 만들기", key="make_recipe_btn", type="primary",
+              disabled=rf.make_disabled(state, request), on_click=on_make_recipe, args=(state,))
+
+    if state["recipe_input_error"]:
+        st.warning(state["recipe_input_error"])
+
+    if rf.needs_call(state):
+        with st.spinner(rf.SPINNER_TEXT):
+            rf.run_pending(state, ai_client.generate_recipe)
+        st.rerun()
+
+    if state["recipe_error"]:
+        st.warning(state["recipe_error"])
+    render_recipe_card(state)
 
 
 def main():
@@ -116,7 +198,8 @@ def main():
     else:
         render_manual_form(state, "manual_main", "재료를 쉼표로 적어 주세요")
 
-    render_handoff(state)
+    if render_handoff(state):
+        render_step2(state)
 
 
 main()

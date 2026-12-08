@@ -208,14 +208,16 @@ class ReusesAiClient(unittest.TestCase):
     def test_no_new_ai_call_code(self):
         """recognition.py·app.py 에 HTTP/API 호출 코드가 없고 recognize_ingredients 만 쓴다."""
         here = os.path.dirname(os.path.abspath(__file__))
-        for name in ("recognition.py", "app.py"):
+        for name in ("recognition.py", "recipe_flow.py", "app.py"):
             with open(os.path.join(here, name), encoding="utf-8") as f:
                 src = f.read()
             with self.subTest(file=name):
                 for banned in ("urllib", "requests", "httpx", "openrouter.ai", "urlopen", "_chat(", "_post_once"):
                     self.assertNotIn(banned, src)
         with open(os.path.join(here, "app.py"), encoding="utf-8") as f:
-            self.assertIn("ai_client.recognize_ingredients", f.read())
+            app_src = f.read()
+        self.assertIn("ai_client.recognize_ingredients", app_src)
+        self.assertIn("ai_client.generate_recipe", app_src)
 
 
 if __name__ == "__main__":

@@ -13,7 +13,7 @@
    - 키 값은 출력하지 않는다. 표준 라이브러리만 사용한다.
    - 무료(`:free`) 모델은 공유 한도 때문에 HTTP 429가 자주 나며, 스크립트가 10초·30초 뒤 최대 2번 다시 시도한다.
 
-## 앱 실행 (Step 1: 사진 → 재료 인식)
+## 앱 실행 (사진 또는 직접 입력 → 재료 확인 → 레시피)
 
 ```bash
 cd fridge-recipe-app
@@ -26,13 +26,14 @@ streamlit run app.py              # http://localhost:8501
 오프라인 테스트 (네트워크·실제 키 사용 안 함):
 
 ```bash
-.venv\Scripts\python -m unittest test_recognition test_ai_client test_app -v
+.venv\Scripts\python -m unittest test_recognition test_recipe_flow test_ai_client test_app -v
 ```
 
 | 파일 | 역할 |
 |---|---|
 | `app.py` | Streamlit 화면 (업로드 → 미리보기 → [재료 찾기] → 목록) |
+| `recipe_flow.py` | Step 2 화면 로직: 재료·옵션 검사, 버튼을 눌렀을 때만 레시피 생성, 결과 보관, 알레르기 경고 |
 | `recognition.py` | 화면 로직: 업로드 검사, 사진 지문으로 결과 보관(다시 그릴 때 재호출 없음), 오류 안내 |
-| `ai_client.py` | AI 호출 (재시도·안내 규칙). 재료 인식은 `recognize_ingredients()` |
+| `ai_client.py` | AI 호출 (재시도·안내 규칙). 재료 인식 `recognize_ingredients()`(IMAGE_MODEL), 레시피 `generate_recipe()`(TEXT_MODEL, 2000토큰, 60초) |
 | `.streamlit/config.toml` | 업로드 5MB 제한, 사용 통계 전송 끔 |
 | `PRD_step1~3.md` | 단계별 요구사항 |
