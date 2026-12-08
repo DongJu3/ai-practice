@@ -2,6 +2,10 @@
 # PRD F1-1: 업로드는 5MB 이하 (앱 코드에서도 한 번 더 확인)
 maxUploadSize = 5
 
+[client]
+# 예상하지 못한 오류가 나도 브라우저에는 오류 종류·원문·스택을 보여 주지 않음 (터미널 로그에만 남음)
+showErrorDetails = "none"
+
 [browser]
 # 사용 통계를 Streamlit 에 보내지 않음
 gatherUsageStats = false

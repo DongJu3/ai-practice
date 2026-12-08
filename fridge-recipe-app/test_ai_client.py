@@ -7,6 +7,7 @@
 로그에 요청 본문·응답 원문·키가 남지 않는지, 모델 이름을 .env 에서만 읽는지 확인한다.
 """
 
+import http.client
 import io
 import json
 import logging
@@ -42,6 +43,17 @@ class FakeResp:
         return False
 
 
+class BrokenResp(FakeResp):
+    """응답 머리는 받았지만 본문을 읽는 중에 연결이 끊기는 경우."""
+
+    def __init__(self, exc):
+        super().__init__(200, {})
+        self._exc = exc
+
+    def read(self):
+        raise self._exc
+
+
 def ok_payload(text):
     return {"choices": [{"message": {"content": text}, "finish_reason": "stop"}]}
 
@@ -57,6 +69,7 @@ class Base(unittest.TestCase):
         self.write_env(FAKE_KEY, FAKE_MODEL)
         self.orig = (ai_client.ENV_PATH, ai_client._urlopen, ai_client._sleep)
         ai_client.ENV_PATH = self.env_path
+        ai_client.clear_env_cache()  # 이전 테스트의 .env 캐시가 남지 않도록
         self.sleeps, self.requests, self.script = [], [], []
         ai_client._sleep = self.sleeps.append
         ai_client._urlopen = self.fake_urlopen
@@ -154,6 +167,36 @@ class RetryRules(Base):
         self.script = [FakeResp(200, ok_payload("없음"))]
         self.assertEqual(ai_client.recognize_ingredients(IMAGE), [])
 
+    def test_none_answer_variants_return_empty_list(self):
+        for text in ("없음.", " '없음' ", "**없음**", "\"없음\"", "없음입니다.", "- 없음"):
+            with self.subTest(text=text):
+                self.script = [FakeResp(200, ok_payload(text))]
+                self.assertEqual(ai_client.recognize_ingredients(IMAGE), [])
+        self.script = [FakeResp(200, ok_payload("달걀, 없음"))]
+        self.assertEqual(ai_client.recognize_ingredients(IMAGE), ["달걀", "없음"])  # 재료가 먼저면 목록 그대로
+
+    def test_network_error_while_reading_body_is_retried_once(self):
+        for exc in (http.client.IncompleteRead(b"partial"), ConnectionResetError(SECRET_BODY),
+                    OSError(SECRET_BODY), http.client.RemoteDisconnected(SECRET_BODY)):
+            with self.subTest(exc=type(exc).__name__):
+                self.sleeps.clear(); self.requests.clear()
+                self.script = [BrokenResp(exc), FakeResp(200, ok_payload("김치"))]
+                result, logs = self.run_logged(lambda: ai_client.recognize_ingredients(IMAGE))
+                self.assertEqual(result, ["김치"])
+                self.assertEqual(self.sleeps, [20])
+                self.assertEqual(len(self.requests), 2)
+                self.assert_clean_log(logs)
+
+    def test_network_error_while_reading_twice_gives_busy(self):
+        self.script = [BrokenResp(ConnectionResetError(SECRET_BODY)), BrokenResp(http.client.IncompleteRead(b""))]
+        result, logs = self.run_logged(lambda: ai_client.recognize_ingredients(IMAGE))
+        self.assertIsInstance(result, ai_client.AIBusyError)
+        self.assertEqual(result.user_message, ai_client.BUSY_MESSAGE)
+        self.assertEqual(self.sleeps, [20])
+        self.assertEqual(len(self.requests), 2)  # 딱 한 번만 다시 시도
+        self.assertNotIn(SECRET_BODY, str(result))
+        self.assert_clean_log(logs)
+
 
 class ConfigRules(Base):
     def test_model_comes_from_env(self):
@@ -172,6 +215,34 @@ class ConfigRules(Base):
         self.assertIn("IMAGE_MODEL", logs)
         self.assert_clean_log(logs)
         self.assertEqual(self.requests, [])  # 설정이 없으면 호출하지 않음
+
+    def test_env_is_cached_until_file_changes(self):
+        reads = []
+        orig = ai_client._read_env_file
+        ai_client._read_env_file = lambda path: reads.append(path) or orig(path)
+        try:
+            ai_client.clear_env_cache()
+            for _ in range(3):  # 화면을 다시 그릴 때마다 .env 를 다시 읽지 않음
+                self.assertEqual(ai_client.missing_config(), [])
+            self.assertEqual(len(reads), 1)
+            self.write_env(FAKE_KEY, "")  # 크기가 바뀌면 다시 읽음
+            self.assertEqual(ai_client.missing_config(), ["IMAGE_MODEL"])
+            self.assertEqual(len(reads), 2)
+            self.write_env(FAKE_KEY, "a")
+            self.assertEqual(ai_client._config()[1], "a")
+            self.assertEqual(len(reads), 3)
+            before = os.stat(self.env_path)
+            self.write_env(FAKE_KEY, "b")  # 크기가 같아도 수정 시각이 바뀌면 다시 읽음
+            os.utime(self.env_path, ns=(before.st_atime_ns, before.st_mtime_ns + 10_000_000_000))
+            self.assertEqual(ai_client._config()[1], "b")
+            self.assertEqual(len(reads), 4)
+            ai_client.clear_env_cache()  # 캐시를 비우면 무조건 다시 읽음
+            ai_client.missing_config()
+            self.assertEqual(len(reads), 5)
+            ai_client.ENV_PATH = os.path.join(self.tmp.name, "없는파일.env")  # 경로가 바뀌어도 올바로
+            self.assertEqual(ai_client.missing_config(), ["OPENROUTER_API_KEY", "IMAGE_MODEL"])
+        finally:
+            ai_client._read_env_file = orig
 
     def test_no_model_name_hardcoded_in_source(self):
         with open(ai_client.__file__, encoding="utf-8") as f:

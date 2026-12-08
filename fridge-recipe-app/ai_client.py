@@ -17,9 +17,11 @@
 """
 
 import base64
+import http.client
 import json
 import logging
 import os
+import re
 import socket
 import time
 import urllib.error
@@ -86,17 +88,41 @@ class AIRequestError(AIError):
 
 # ---------- 설정 ----------
 
+# .env 내용 캐시: 경로 → ((수정 시각 ns, 크기), 내용). 파일이 바뀌면(시각 또는 크기) 다시 읽는다.
+_env_cache = {}
+
+
+def clear_env_cache():
+    """테스트 등에서 .env 를 같은 크기로 빠르게 다시 쓸 때 확실히 다시 읽도록 캐시를 비운다."""
+    _env_cache.clear()
+
+
+def _read_env_file(path):
+    env = {}
+    with open(path, encoding="utf-8-sig") as f:
+        for line in f:
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                k, v = line.split("=", 1)
+                env[k.strip()] = v.strip().strip('"').strip("'")
+    return env
+
+
 def _load_env(path=None):
     path = path or ENV_PATH
-    env = {}
-    if os.path.isfile(path):
-        with open(path, encoding="utf-8-sig") as f:
-            for line in f:
-                line = line.strip()
-                if line and not line.startswith("#") and "=" in line:
-                    k, v = line.split("=", 1)
-                    env[k.strip()] = v.strip().strip('"').strip("'")
-    return env
+    try:
+        info = os.stat(path)
+    except OSError:
+        _env_cache.pop(path, None)
+        return {}
+    if not os.path.isfile(path):
+        return {}
+    stamp = (info.st_mtime_ns, info.st_size)
+    cached = _env_cache.get(path)
+    if cached is None or cached[0] != stamp:
+        cached = (stamp, _read_env_file(path))
+        _env_cache[path] = cached
+    return dict(cached[1])  # 복사본을 돌려줘 캐시가 바뀌지 않게
 
 
 def missing_config(names=("OPENROUTER_API_KEY", "IMAGE_MODEL")):
@@ -144,6 +170,9 @@ def _post_once(key, payload, timeout=REQUEST_TIMEOUT_SECONDS):
         raise _Retryable("timeout")
     except urllib.error.URLError as e:
         raise _Retryable(f"network:{type(e.reason).__name__}")
+    except (http.client.HTTPException, OSError) as e:
+        # 응답 본문을 읽다가 연결이 끊긴 경우 등 (IncompleteRead, ConnectionResetError …). 종류 이름만 남긴다
+        raise _Retryable(f"network:{type(e).__name__}")
 
     try:
         data = json.loads(raw.decode("utf-8"))
@@ -190,6 +219,7 @@ PROMPT = (
     "쉼표로 구분해 나열해 주세요. 확실하지 않은 것은 빼고, 설명은 쓰지 마세요. "
     "식재료가 보이지 않으면 '없음'이라고만 답하세요."
 )
+_NONE_STRIP = re.compile(r"[\W_]+")  # '없음' 판정 전에 공백·구두점·기호를 지운다
 
 
 def recognize_ingredients(image_bytes, mime_type="image/jpeg"):
@@ -211,7 +241,7 @@ def recognize_ingredients(image_bytes, mime_type="image/jpeg"):
     if not text:
         log.error("AI 응답이 비어 있음")
         raise AIRequestError("empty content")
-    if text in ("없음", "없음."):
+    if _NONE_STRIP.sub("", text).startswith("없음"):  # "없음.", "'없음'", "**없음**", "없음입니다" 등
         return []
     items = [s.strip(" .·-\n") for s in text.replace("\n", ",").replace("、", ",").split(",")]
     return [s for s in dict.fromkeys(items) if s]  # 빈 값 제거, 순서 유지 중복 제거

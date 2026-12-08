@@ -39,5 +39,5 @@ streamlit run app.py              # http://localhost:8501
 | `recipe_flow.py` | Step 2 화면 로직: 재료·옵션 검사, 버튼을 눌렀을 때만 레시피 생성, 결과 보관, 알레르기 경고 |
 | `recognition.py` | 화면 로직: 업로드 검사, 사진 지문으로 결과 보관(다시 그릴 때 재호출 없음), 오류 안내 |
 | `ai_client.py` | AI 호출 (재시도·안내 규칙). 재료 인식 `recognize_ingredients()`(IMAGE_MODEL), 레시피 `generate_recipe()`(TEXT_MODEL, 2000토큰, 60초) |
-| `.streamlit/config.toml` | 업로드 5MB 제한, 사용 통계 전송 끔 |
+| `.streamlit/config.toml` | 업로드 5MB 제한, 사용 통계 전송 끔, 브라우저에 오류 상세 숨김 |
 | `PRD_step1~3.md` | 단계별 요구사항 |

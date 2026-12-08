@@ -15,13 +15,17 @@ MAX_AVOID = 10
 MSG_AVOID_LIMIT = f"빼고 싶은 재료는 {MAX_AVOID}개까지, 이름은 {rec.MAX_NAME_LEN}자 이내로 적어 주세요."
 SPINNER_TEXT = "AI가 레시피를 만들고 있어요… (최대 2분 30초쯤 걸릴 수 있어요)"
 SAFETY_NOTE = "AI가 만든 레시피예요. 알레르기 재료와 익힘 정도는 꼭 직접 확인해 주세요."
+INGREDIENT_LEGEND = "✔ 지금 있는 재료 · ✚ 더 준비해야 하는 재료"  # 아이콘만으로 뜻을 전하지 않도록
+MSG_SAME_RECIPE = ("같은 조건의 레시피가 이미 아래에 있어요. 새 레시피를 보려면 [🔄 다른 레시피]를 누르거나 "
+                   "재료·종류·난이도를 바꿔 주세요.")
 
 log = logging.getLogger("fridge.app")
 
 
 def init_state(state):
     state.setdefault("recipe_pending", None)      # 예약된 요청 (dict) 또는 None
-    state.setdefault("recipe_result", None)       # {"request": 요청, "recipe": 레시피}
+    state.setdefault("recipe_result", None)       # {"request": 요청, "recipe": 레시피, "seq": 일련번호}
+    state.setdefault("recipe_seq", 0)             # 성공한 결과마다 1씩 (저장 안내·버튼을 결과에 연결)
     state.setdefault("recipe_error", None)        # 마지막 실패 안내 문구 (재시도 가능)
     state.setdefault("recipe_input_error", None)  # 입력 규칙 위반 안내 (API 호출 없음)
     state.setdefault("recipe_calls", 0)
@@ -101,8 +105,15 @@ def run_pending(state, generate):
         return ("error", ai_client.RECIPE_FAILED_MESSAGE, type(e).__name__)
     finally:
         state["recipe_pending"] = None
-    state["recipe_result"] = {"request": request, "recipe": recipe}
+    state["recipe_seq"] = state.get("recipe_seq", 0) + 1
+    state["recipe_result"] = {"request": request, "recipe": recipe, "seq": state["recipe_seq"]}
     return ("ok", state["recipe_result"])
+
+
+def is_current(state, seq):
+    """버튼을 그릴 때의 결과(seq)가 지금 보관된 결과와 같은지. 생성 중 눌린 이전 화면의 버튼을 걸러낸다."""
+    result = state.get("recipe_result")
+    return result is not None and seq is not None and result.get("seq") == seq
 
 
 def avoid_warning(recipe):

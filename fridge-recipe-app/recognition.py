@@ -19,7 +19,7 @@ MAX_UPLOAD_MB = 5
 MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024
 ALLOWED_EXTENSIONS = ("jpg", "jpeg", "png")
 
-MSG_BAD_FILE = f"JPG나 PNG 사진({MAX_UPLOAD_MB}MB 이하)만 올릴 수 있어요."
+MSG_BAD_FILE = f"JPG나 PNG 사진({MAX_UPLOAD_MB}MB 이하)만 올릴 수 있어요. 다른 사진을 골라 주세요."
 MSG_EMPTY = "사진에서 재료를 찾지 못했어요. 냉장고 안이 잘 보이게 다시 찍어 주세요."
 MSG_UNKNOWN = ai_client.FAILED_MESSAGE
 SPINNER_TEXT = "AI가 재료를 찾고 있어요… (최대 1~2분 걸릴 수 있어요)"
@@ -54,6 +54,22 @@ def check_upload(filename, data):
 
 def fingerprint(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def check_upload_cached(state, file_id, filename, data):
+    """check_upload + fingerprint 를 업로드 1건(file_id)마다 한 번만 한다 → (photo_id, mime_type, 안내).
+
+    화면을 다시 그릴 때마다 큰 사진의 sha256 을 다시 계산하지 않기 위함. file_id 가 없으면 매번 계산한다.
+    """
+    key = (file_id, filename, len(data or b""))
+    cached = state.get("upload_check")
+    if file_id is not None and cached is not None and cached[0] == key:
+        return cached[1]
+    mime_type, error = check_upload(filename, data)
+    outcome = (None if error else fingerprint(data), mime_type, error)
+    if file_id is not None:
+        state["upload_check"] = (key, outcome)
+    return outcome
 
 
 # ---------- 상태 ----------

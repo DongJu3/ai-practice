@@ -59,6 +59,27 @@ class UploadCheck(unittest.TestCase):
         self.assertEqual(rec.fingerprint(PNG), rec.fingerprint(bytes(PNG)))
         self.assertNotEqual(rec.fingerprint(PNG), rec.fingerprint(JPG))
 
+    def test_upload_check_cached_per_file_id(self):
+        state, hashed = {}, []
+        orig = rec.fingerprint
+        rec.fingerprint = lambda data: hashed.append(data) or orig(data)
+        try:
+            first = rec.check_upload_cached(state, "f1", "a.png", PNG)
+            for _ in range(3):  # 같은 업로드로 화면을 다시 그려도 sha256 을 다시 계산하지 않음
+                self.assertEqual(rec.check_upload_cached(state, "f1", "a.png", PNG), first)
+            self.assertEqual(first, (orig(PNG), "image/png", None))
+            self.assertEqual(len(hashed), 1)
+            second = rec.check_upload_cached(state, "f2", "b.jpg", JPG)  # 새 업로드 → 새로 계산
+            self.assertEqual(second, (orig(JPG), "image/jpeg", None))
+            self.assertEqual(len(hashed), 2)
+            self.assertEqual(rec.check_upload_cached(state, "f3", "x.png", b"not image"),
+                             (None, None, rec.MSG_BAD_FILE))
+            rec.check_upload_cached(state, None, "a.png", PNG)  # file_id 가 없으면 매번 계산
+            rec.check_upload_cached(state, None, "a.png", PNG)
+            self.assertEqual(len(hashed), 4)
+        finally:
+            rec.fingerprint = orig
+
 
 class NoRepeatCalls(unittest.TestCase):
     def test_no_call_without_button(self):

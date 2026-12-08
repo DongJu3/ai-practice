@@ -120,6 +120,20 @@ class SavedRecipes(unittest.TestCase):
         self.assertFalse(acc.delete_recipe(a, rid))
         self.assertEqual(len(a["recipes"]), 2)
 
+    def test_recipe_ids_are_per_account(self):
+        state, a1 = logged_in("demo1")
+        acc.save_recipe(a1, result(name="가"), T0)
+        acc.save_recipe(a1, result(name="나"), T0)
+        acc.login(state, "demo2")
+        a2 = acc.current(state)
+        acc.save_recipe(a2, result(name="다"), T0)
+        self.assertEqual([r["id"] for r in a1["recipes"]], [1, 2])
+        self.assertEqual([r["id"] for r in a2["recipes"]], [1])  # 다른 계정의 저장과 무관하게 1부터
+        acc.delete_recipe(a1, 1)
+        acc.save_recipe(a1, result(name="라"), T0)
+        ids = [r["id"] for r in a1["recipes"]]
+        self.assertEqual(ids, [2, 3])  # 남아 있는 가장 큰 id + 1, 겹치지 않음
+
 
 class Stats(unittest.TestCase):
     def test_scenario_recognize2_generate3_save2(self):

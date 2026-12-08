@@ -6,7 +6,6 @@
 """
 
 import hmac
-import itertools
 from collections import Counter
 from datetime import datetime
 
@@ -20,7 +19,8 @@ DEMO_NICKNAMES = {"demo1": "냉털요정", "demo2": "요리새싹"}
 MAX_RECIPES = 50
 NICK_MIN, NICK_MAX = 2, 12
 
-MSG_LOGIN_FAILED = "아이디나 비밀번호가 맞지 않아요."
+MSG_LOGIN_FAILED = ("아이디나 비밀번호가 맞지 않아요. 위에 적힌 데모 계정으로 다시 입력하거나 "
+                    "[데모로 바로 시작]을 눌러 주세요.")
 MSG_DEMO_NOTICE = "데모용 계정입니다. 아이디와 비밀번호가 화면에 공개되어 있으며 실제 인증이 아닙니다."
 MSG_LOCAL_LOGIN = ("로컬 프로토타입이에요. 브라우저를 새로고침하거나 탭을 닫거나 앱을 다시 시작하면 "
                    "로그인 상태, 프로필, 저장한 레시피, 통계가 사라질 수 있어요.")
@@ -28,12 +28,10 @@ MSG_LOCAL_FOOTER = "로컬 프로토타입: 새로고침하면 데이터가 사�
 MSG_LOCAL_DASHBOARD = "이 통계는 새로고침하면 초기화될 수 있어요."
 MSG_NICK = f"닉네임은 {NICK_MIN}~{NICK_MAX}자로 적어 주세요."
 MSG_SAVED = "저장했어요. 나의 레시피에서 볼 수 있어요."
-MSG_DUPLICATE = "이미 저장한 레시피예요."
+MSG_DUPLICATE = "이미 저장한 레시피예요. 왼쪽 메뉴의 [나의 레시피]에서 볼 수 있어요."
 MSG_FULL = f"레시피는 {MAX_RECIPES}개까지 저장할 수 있어요. 나의 레시피에서 지운 뒤 저장해 주세요."
 MSG_NO_RECIPES = "아직 저장한 레시피가 없어요. 홈에서 레시피를 만들어 보세요."
-MSG_NO_SEARCH = "검색한 요리명이 없어요."
-
-_ids = itertools.count(1)
+MSG_NO_SEARCH = "검색어와 맞는 레시피가 없어요. 다른 요리명으로 찾거나 검색 칸을 비워 주세요."
 
 
 # ---------- 계정 ----------
@@ -114,6 +112,11 @@ def _recipe_key(name, steps, ingredients):
     return (name, tuple(steps), tuple(i["name"] for i in ingredients))
 
 
+def _next_id(account):
+    """계정별 번호 (그 계정의 가장 큰 id + 1). 모듈 전역 카운터는 세션·계정끼리 공유되므로 쓰지 않는다."""
+    return max((r["id"] for r in account["recipes"]), default=0) + 1
+
+
 def save_recipe(account, result, now=None):
     """Step 2 결과 저장 → (성공 여부, 안내 문구). 사진·키·응답 원문은 저장하지 않는다."""
     recipe, request = result["recipe"], result["request"]
@@ -123,7 +126,7 @@ def save_recipe(account, result, now=None):
     if len(account["recipes"]) >= MAX_RECIPES:
         return False, MSG_FULL
     account["recipes"].append({
-        "id": next(_ids),
+        "id": _next_id(account),
         "saved_at": (now or datetime.now()).isoformat(timespec="seconds"),
         "name": recipe["name"],
         "ingredients": [dict(i) for i in recipe["ingredients"]],

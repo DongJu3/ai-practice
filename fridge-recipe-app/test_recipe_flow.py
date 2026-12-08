@@ -95,6 +95,24 @@ class NoRepeatCalls(unittest.TestCase):
         self.assertEqual(fake.args[0], fake.args[1])
         self.assertEqual(state["recipe_result"]["recipe"]["name"], "달걀말이")
 
+    def test_each_result_gets_new_seq_and_is_current_matches_only_latest(self):
+        state, fake = fresh(), FakeGenerate(RECIPE, dict(RECIPE, name="달걀말이"), ai_client.AIBusyError("x"))
+        r = req()
+        self.assertFalse(rf.is_current(state, None))
+        rf.request_recipe(state, r)
+        rf.run_pending(state, fake)
+        first = state["recipe_result"]["seq"]
+        self.assertTrue(rf.is_current(state, first))
+        rf.request_recipe(state, r, force=True)
+        rf.run_pending(state, fake)
+        second = state["recipe_result"]["seq"]
+        self.assertGreater(second, first)
+        self.assertFalse(rf.is_current(state, first))  # 이전 화면의 버튼은 지금 결과와 다름
+        self.assertTrue(rf.is_current(state, second))
+        rf.request_recipe(state, r, force=True)
+        rf.run_pending(state, fake)                    # 실패는 결과로 굳히지 않으므로 seq 도 그대로
+        self.assertEqual(state["recipe_result"]["seq"], second)
+
     def test_double_click_while_pending_is_ignored(self):
         state = fresh()
         rf.request_recipe(state, req())

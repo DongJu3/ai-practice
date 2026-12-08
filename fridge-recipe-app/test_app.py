@@ -85,6 +85,7 @@ class ScreenBase(unittest.TestCase):
         self.saved = (ai_client.ENV_PATH, ai_client.recognize_ingredients, ai_client.generate_recipe,
                       ai_client._urlopen)
         ai_client.ENV_PATH = self.env_path
+        ai_client.clear_env_cache()  # 이전 테스트의 .env 캐시가 남지 않도록
         ai_client.recognize_ingredients = self.fake
         ai_client.generate_recipe = self.gen
         ai_client._urlopen = no_network
@@ -347,6 +348,53 @@ class AppScreen(ScreenBase):
         self.make()
         self.assertTrue(any("제외하려던 재료(땅콩)가 들어 있어요." in w for w in self.texts("warning")))
 
+    def test_input_error_clears_after_fixing_input(self):
+        self.start_manual()
+        self.chips().set_value([]).run()
+        self.make()
+        self.assertIn(rec.MSG_NO_ITEMS, self.texts("warning"))
+        self.chips().set_value(["두부"]).run()  # 입력을 고치면 지난 안내는 사라짐 (버튼 안 눌러도)
+        self.assertNotIn(rec.MSG_NO_ITEMS, self.texts("warning"))
+        self.assertIsNone(self.at.session_state["recipe_input_error"])
+        self.assertEqual(self.gen.calls, 0)
+
+    def test_stale_save_and_again_buttons_are_ignored(self):
+        """생성 중에 이전 화면의 [저장]/[다른 레시피]가 눌린 경우: 버튼을 그릴 때의 결과와 지금 결과가 다르면 무시."""
+        self.gen.outcomes = [recipe()]
+        self.start_manual()
+        self.make()
+        shown_seq = self.at.session_state["recipe_result"]["seq"]
+        # 화면에는 첫 결과의 버튼이 있는 채로, 그사이 새 결과가 만들어졌다고 가정
+        newer = dict(self.at.session_state["recipe_result"], recipe=recipe(name="보지 못한 레시피"),
+                     seq=shown_seq + 1)
+        self.at.session_state["recipe_result"] = newer
+        self.at.button(key="save_btn").click().run()
+        self.assertEqual(self.at.session_state["accounts"]["demo1"]["recipes"], [])  # 보지 못한 결과는 저장 안 함
+        self.assertNotIn(acc.MSG_SAVED, self.texts("success"))
+        self.at.session_state["recipe_result"] = dict(newer, seq=shown_seq + 2)
+        self.at.button(key="again_btn").click().run()
+        self.assertEqual(self.gen.calls, 1)  # 추가 API 호출 없음
+        self.assertIsNone(self.at.session_state["recipe_pending"])
+        self.at.button(key="save_btn").click().run()  # 지금 보이는 결과의 버튼은 정상 동작
+        saved = self.at.session_state["accounts"]["demo1"]["recipes"]
+        self.assertEqual([r["name"] for r in saved], ["보지 못한 레시피"])
+        self.assertIn(acc.MSG_SAVED, self.texts("success"))
+
+    def test_upload_fingerprint_computed_once_per_upload(self):
+        hashed, orig = [], rec.fingerprint
+        rec.fingerprint = lambda data: hashed.append(1) or orig(data)
+        try:
+            self.at.run()
+            self.upload()
+            for _ in range(3):
+                self.at.run()
+            self.assertEqual(len(hashed), 1)
+            self.assertFalse(self.button().disabled)
+            self.upload("other.png", png((0, 0, 255)))  # 새 업로드는 새로 계산
+            self.assertEqual(len(hashed), 2)
+        finally:
+            rec.fingerprint = orig
+
     def test_recipe_error_hides_detail(self):
         self.gen.outcomes = [ai_client.AIRequestError("bad format: not json", user_message=ai_client.RECIPE_FAILED_MESSAGE)]
         self.start_manual()
@@ -466,6 +514,54 @@ class Step3Screens(ScreenBase):
         self.make()
         self.assertEqual(self.gen.args[0][1], "중식")
         self.assertEqual(self.gen.args[0][3], ["땅콩", "새우"])  # 알레르기를 '사용하지 말 것'으로 함께 보냄
+
+    def test_home_choices_survive_menu_round_trip(self):
+        self.at.run()
+        self.at.button(key="demo_btn").click().run()
+        self.at.radio(key="input_mode").set_value("⌨️ 사진 없이 직접 입력").run()
+        self.manual_text().input("달걀, 김치, 양파")
+        self.submit().click().run()
+        next(m for m in self.at.multiselect if m.key.startswith("chips_")).set_value(["달걀", "양파", "두부"]).run()
+        self.at.selectbox(key="cuisine").set_value("한식").run()
+        self.at.radio(key="difficulty").set_value("보통").run()
+        self.at.text_input(key="avoid_text").input("새우").run()
+        for page in ("📊 대시보드", "📒 나의 레시피", "🏠 홈"):  # 다른 메뉴에 다녀오기
+            self.go(page)
+        self.assertFalse(self.at.exception)
+        self.assertEqual(self.at.radio(key="input_mode").value, "⌨️ 사진 없이 직접 입력")
+        chips = next(m for m in self.at.multiselect if m.key.startswith("chips_"))
+        self.assertEqual(chips.value, ["달걀", "양파", "두부"])
+        self.assertEqual(self.at.selectbox(key="cuisine").value, "한식")
+        self.assertEqual(self.at.radio(key="difficulty").value, "보통")
+        self.assertEqual(self.at.text_input(key="avoid_text").value, "새우")
+        self.gen.outcomes.append(recipe())
+        self.make()
+        self.assertEqual(self.gen.args[0], (["달걀", "양파", "두부"], "한식", "보통", ["새우"]))
+
+    def test_profile_save_resets_kept_home_options(self):
+        self.at.run()
+        self.at.button(key="demo_btn").click().run()
+        self.at.radio(key="input_mode").set_value("⌨️ 사진 없이 직접 입력").run()
+        self.manual_text().input("달걀")
+        self.submit().click().run()
+        self.at.selectbox(key="cuisine").set_value("한식").run()
+        self.at.text_input(key="avoid_text").input("새우").run()
+        self.go("👤 프로필")
+        self.at.text_input[1].input("땅콩")
+        self.at.selectbox[0].set_value("일식")
+        next(b for b in self.at.button if b.label == "프로필 저장").click().run()
+        self.go("🏠 홈")
+        self.assertEqual(self.at.radio(key="input_mode").value, "⌨️ 사진 없이 직접 입력")  # 입력 방식은 유지
+        self.assertEqual(self.at.selectbox(key="cuisine").value, "일식")  # 새 프로필 기본값
+        self.assertEqual(self.at.text_input(key="avoid_text").value, "땅콩")
+
+    def test_my_recipes_title_and_used_are_escaped(self):
+        self.at.run()
+        self.at.button(key="demo_btn").click().run()
+        self.make_and_save("*별* 볶음밥", text="달걀, _반숙_")
+        self.go("📒 나의 레시피")
+        self.assertTrue(self.at.expander[0].label.startswith("🍲 \\*별\\* 볶음밥"))
+        self.assertIn("사용한 재료: 달걀, \\_반숙\\_", self.texts("caption"))
 
     def test_profile_invalid_nickname(self):
         self.at.run()
