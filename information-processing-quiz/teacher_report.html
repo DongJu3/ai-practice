@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>선생님 보고서 - 정보처리기사 필기 퀴즈</title>
+<style>
+  :root { --primary:#4f46e5; --text:#111827; --muted:#6b7280; --border:#e5e7eb; --bg:#f9fafb; --card:#fff; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:'Segoe UI','Malgun Gothic',sans-serif; background:var(--bg); color:var(--text); line-height:1.6; padding:32px 20px; }
+  main { max-width:1100px; margin:0 auto; display:flex; flex-direction:column; gap:24px; }
+  header h1 { font-size:1.8rem; }
+  header p, .muted { color:var(--muted); font-size:.92rem; }
+  section { background:var(--card); border-radius:12px; padding:24px; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  h2 { font-size:1.15rem; margin-bottom:14px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:14px; }
+  .kpi { background:var(--bg); border-radius:8px; padding:16px; }
+  .kpi .label { color:var(--muted); font-size:.85rem; }
+  .kpi .value { font-size:1.9rem; font-weight:700; }
+  .grades { list-style:none; display:flex; gap:12px; flex-wrap:wrap; margin-top:6px; }
+  table { width:100%; border-collapse:collapse; font-size:.92rem; }
+  th, td { padding:9px 8px; border-bottom:1px solid var(--border); text-align:center; white-space:nowrap; }
+  thead th { background:var(--bg); font-weight:600; }
+  td.name, tbody th { text-align:left; font-weight:600; }
+  .scroll { overflow-x:auto; }
+  .grade { display:inline-block; min-width:28px; padding:1px 8px; border-radius:6px; font-weight:700; border:1.5px solid currentColor; }
+  .gA { color:#15803d; } .gB { color:#1d4ed8; } .gC { color:#a16207; } .gD { color:#c2410c; } .gF { color:#b91c1c; }
+  svg { width:100%; height:auto; display:block; }
+  svg.bars { max-width:760px; }
+  .bar rect { fill:var(--primary); }
+  .bar:hover rect { fill:#3730a3; }
+  .bar .best { stroke:var(--text); stroke-width:2; }
+  .label, .value { font-size:13px; fill:var(--text); }
+  .value { font-weight:600; }
+  .axis { font-size:11px; fill:var(--muted); }
+  .cut { stroke:var(--border); stroke-width:1; stroke-dasharray:4 4; }
+  .legend { display:flex; gap:18px; font-size:.85rem; color:var(--muted); margin-top:8px; flex-wrap:wrap; }
+  .sw { display:inline-block; width:14px; height:10px; border-radius:2px; vertical-align:middle; margin-right:5px; }
+  td.heat { font-weight:600; min-width:90px; }
+  tr.total th, tr.total td { border-top:2px solid var(--text); }
+  .sparks { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; }
+  .spark { background:var(--bg); border-radius:8px; padding:12px; }
+  .spark-head { display:flex; justify-content:space-between; font-size:.9rem; }
+  .spark-head span, .spark-foot { color:var(--muted); font-size:.8rem; }
+  .spark path { fill:none; stroke:var(--primary); stroke-width:2; stroke-linejoin:round; }
+  .spark circle { fill:var(--primary); stroke:var(--bg); stroke-width:2; }
+  .spark .grid { stroke:var(--border); stroke-dasharray:3 3; }
+  ul.notes { padding-left:20px; font-size:.9rem; color:var(--muted); }
+  @media print { body { background:#fff; padding:0; } section { box-shadow:none; border:1px solid var(--border); break-inside:avoid; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>📋 선생님 보고서</h1>
+    <p>정보처리기사 필기 퀴즈 · 생성 2026-12-08 23:47 · 출처 results.json (3명, 15건)</p>
+  </header>
+
+  <section>
+    <h2>요약</h2>
+    <div class="kpis">
+      <div class="kpi"><div class="label">플레이어</div><div class="value">3명</div></div>
+      <div class="kpi"><div class="label">총 풀이</div><div class="value">15회</div></div>
+      <div class="kpi"><div class="label">반 평균 점수</div><div class="value">68.7</div></div>
+      <div class="kpi"><div class="label">반 약점 과목</div><div class="value" style="font-size:1.1rem;padding-top:8px">데이터베이스 구축<br>60.0%</div></div>
+    </div>
+    <p class="muted" style="margin-top:14px">등급(절대평가, 평균 점수 기준): A 90점 이상 · B 80점 이상 · C 70점 이상 · D 60점 이상 · F 60점 미만</p>
+    <ul class="grades"><li><span class="grade gA">A</span> 0명</li><li><span class="grade gB">B</span> 0명</li><li><span class="grade gC">C</span> 1명</li><li><span class="grade gD">D</span> 1명</li><li><span class="grade gF">F</span> 1명</li></ul>
+  </section>
+
+  <section>
+    <h2>플레이어별 성적</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>순위</th><th>닉네임</th><th>등급</th><th>평균 점수</th><th>최고 점수</th><th>정답률</th><th>풀이 횟수</th><th>푼 문제</th><th>반 평균 대비</th><th>첫→마지막</th><th>강점 과목</th><th>약점 과목</th></tr></thead>
+      <tbody><tr><td>1</td><td class="name">새벽공부러</td><td><span class="grade gC">C</span></td><td>78.8</td><td>90</td><td>78.8%</td><td>4</td><td>80</td><td>+10.1</td><td>+20.0</td><td>소프트웨어 설계</td><td>데이터베이스 구축</td></tr><tr><td>2</td><td class="name">코딩하는곰</td><td><span class="grade gD">D</span></td><td>69.0</td><td>85</td><td>69.0%</td><td>5</td><td>100</td><td>+0.3</td><td>+30.0</td><td>소프트웨어 개발</td><td>데이터베이스 구축</td></tr><tr><td>3</td><td class="name">합격기원_77</td><td><span class="grade gF">F</span></td><td>58.3</td><td>70</td><td>58.3%</td><td>6</td><td>120</td><td>-10.4</td><td>+25.0</td><td>소프트웨어 설계</td><td>소프트웨어 개발</td></tr></tbody>
+    </table></div>
+    <p class="muted" style="margin-top:8px">순위는 평균 점수 순입니다 (앱 리더보드는 최고 점수 순이라 다를 수 있음).</p>
+  </section>
+
+  <section>
+    <h2>평균 점수 비교</h2>
+    <svg class="bars" viewBox="0 0 640 154" role="img" aria-label="플레이어별 평균 점수 막대 그래프"><line class="cut" x1="537.6" x2="537.6" y1="8" y2="128"/><text class="axis" x="537.6" y="144" text-anchor="middle">90 (A)</text><line class="cut" x1="491.2" x2="491.2" y1="8" y2="128"/><text class="axis" x="491.2" y="144" text-anchor="middle">80 (B)</text><line class="cut" x1="444.8" x2="444.8" y1="8" y2="128"/><text class="axis" x="444.8" y="144" text-anchor="middle">70 (C)</text><line class="cut" x1="398.4" x2="398.4" y1="8" y2="128"/><text class="axis" x="398.4" y="144" text-anchor="middle">60 (D)</text><g class="bar"><title>새벽공부러: 평균 78.8점 / 최고 90점 / 등급 C</title><text class="label" x="110" y="29.7" text-anchor="end">새벽공부러</text><rect x="120" y="12" width="365.4" height="26" rx="4"/><line class="best" x1="537.6" x2="537.6" y1="9" y2="41"/><text class="value" x="493.4" y="29.7">78.8</text></g><g class="bar"><title>코딩하는곰: 평균 69.0점 / 최고 85점 / 등급 D</title><text class="label" x="110" y="67.7" text-anchor="end">코딩하는곰</text><rect x="120" y="50" width="320.2" height="26" rx="4"/><line class="best" x1="514.4" x2="514.4" y1="47" y2="79"/><text class="value" x="448.2" y="67.7">69.0</text></g><g class="bar"><title>합격기원_77: 평균 58.3점 / 최고 70점 / 등급 F</title><text class="label" x="110" y="105.7" text-anchor="end">합격기원_77</text><rect x="120" y="88" width="270.7" height="26" rx="4"/><line class="best" x1="444.8" x2="444.8" y1="85" y2="117"/><text class="value" x="398.7" y="105.7">58.3</text></g></svg>
+    <div class="legend"><span><span class="sw" style="background:var(--primary)"></span>평균 점수</span>
+      <span><span class="sw" style="background:var(--text);width:3px;height:14px"></span>최고 점수</span>
+      <span>점선: 등급 기준선</span></div>
+  </section>
+
+  <section>
+    <h2>과목별 정답률</h2>
+    <div class="scroll"><table>
+      <thead><tr><th></th><th>소프트웨어 설계</th><th>소프트웨어 개발</th><th>데이터베이스 구축</th><th>프로그래밍 언어 활용</th><th>정보시스템 구축관리</th></tr></thead>
+      <tbody><tr><th>새벽공부러</th><td class="heat" style="background:#494691;color:#ffffff" title="새벽공부러 / 소프트웨어 설계: 87.5%">88%</td><td class="heat" style="background:#605fa0;color:#ffffff" title="새벽공부러 / 소프트웨어 개발: 75.0%">75%</td><td class="heat" style="background:#6c6ba8;color:#ffffff" title="새벽공부러 / 데이터베이스 구축: 68.8%">69%</td><td class="heat" style="background:#605fa0;color:#ffffff" title="새벽공부러 / 프로그래밍 언어 활용: 75.0%">75%</td><td class="heat" style="background:#494691;color:#ffffff" title="새벽공부러 / 정보시스템 구축관리: 87.5%">88%</td></tr><tr><th>코딩하는곰</th><td class="heat" style="background:#7d7cb3;color:#ffffff" title="코딩하는곰 / 소프트웨어 설계: 60.0%">60%</td><td class="heat" style="background:#4d4b94;color:#ffffff" title="코딩하는곰 / 소프트웨어 개발: 85.0%">85%</td><td class="heat" style="background:#8686ba;color:#111827" title="코딩하는곰 / 데이터베이스 구축: 55.0%">55%</td><td class="heat" style="background:#605fa0;color:#ffffff" title="코딩하는곰 / 프로그래밍 언어 활용: 75.0%">75%</td><td class="heat" style="background:#6a69a7;color:#ffffff" title="코딩하는곰 / 정보시스템 구축관리: 70.0%">70%</td></tr><tr><th>합격기원_77</th><td class="heat" style="background:#706fab;color:#ffffff" title="합격기원_77 / 소프트웨어 설계: 66.7%">67%</td><td class="heat" style="background:#8888bb;color:#111827" title="합격기원_77 / 소프트웨어 개발: 54.2%">54%</td><td class="heat" style="background:#8080b6;color:#ffffff" title="합격기원_77 / 데이터베이스 구축: 58.3%">58%</td><td class="heat" style="background:#8080b6;color:#ffffff" title="합격기원_77 / 프로그래밍 언어 활용: 58.3%">58%</td><td class="heat" style="background:#8888bb;color:#111827" title="합격기원_77 / 정보시스템 구축관리: 54.2%">54%</td></tr><tr class="total"><th>반 전체</th><td class="heat" style="background:#6a69a7;color:#ffffff" title="반 전체 / 소프트웨어 설계: 70.0%">70%</td><td class="heat" style="background:#6a69a7;color:#ffffff" title="반 전체 / 소프트웨어 개발: 70.0%">70%</td><td class="heat" style="background:#7d7cb3;color:#ffffff" title="반 전체 / 데이터베이스 구축: 60.0%">60%</td><td class="heat" style="background:#6d6ca9;color:#ffffff" title="반 전체 / 프로그래밍 언어 활용: 68.3%">68%</td><td class="heat" style="background:#6d6ca9;color:#ffffff" title="반 전체 / 정보시스템 구축관리: 68.3%">68%</td></tr></tbody>
+    </table></div>
+    <div class="legend"><span>색이 진할수록 정답률이 높음</span>
+      <span><span class="sw" style="background:#c8cbe6"></span>20%</span>
+      <span><span class="sw" style="background:#9090c0"></span>50%</span>
+      <span><span class="sw" style="background:#57559a"></span>80%</span>
+      <span><span class="sw" style="background:#312e81"></span>100%</span></div>
+    <h2 style="margin-top:20px">난이도별 정답률 (반 전체)</h2><table style="max-width:360px"><thead><tr><th>난이도</th><th>정답률</th></tr></thead><tbody><tr><td>초급</td><td>99.2%</td></tr><tr><td>중급</td><td>63.3%</td></tr><tr><td>상급</td><td>11.7%</td></tr></tbody></table>
+  </section>
+
+  <section>
+    <h2>점수 추이</h2>
+    <div class="sparks"><div class="spark"><div class="spark-head"><strong>새벽공부러</strong><span>70 → 90점 (+20.0)</span></div><svg viewBox="0 0 220 100" role="img" aria-label="새벽공부러 점수 추이"><line class="grid" x1="8" x2="212" y1="41.6" y2="41.6"/><path d="M8.0,33.2 L76.0,24.8 L144.0,29.0 L212.0,16.4"/><circle cx="8.0" cy="33.2" r="4"><title>2026-11-13: 70점</title></circle><circle cx="76.0" cy="24.8" r="4"><title>2026-11-16: 80점</title></circle><circle cx="144.0" cy="29.0" r="4"><title>2026-11-19: 75점</title></circle><circle cx="212.0" cy="16.4" r="4"><title>2026-11-22: 90점</title></circle></svg><div class="spark-foot">2026-11-13 ~ 2026-11-22 · 4회</div></div><div class="spark"><div class="spark-head"><strong>코딩하는곰</strong><span>55 → 85점 (+30.0)</span></div><svg viewBox="0 0 220 100" role="img" aria-label="코딩하는곰 점수 추이"><line class="grid" x1="8" x2="212" y1="41.6" y2="41.6"/><path d="M8.0,45.8 L59.0,41.6 L110.0,33.2 L161.0,29.0 L212.0,20.6"/><circle cx="8.0" cy="45.8" r="4"><title>2026-11-12: 55점</title></circle><circle cx="59.0" cy="41.6" r="4"><title>2026-11-15: 60점</title></circle><circle cx="110.0" cy="33.2" r="4"><title>2026-11-18: 70점</title></circle><circle cx="161.0" cy="29.0" r="4"><title>2026-11-21: 75점</title></circle><circle cx="212.0" cy="20.6" r="4"><title>2026-11-24: 85점</title></circle></svg><div class="spark-foot">2026-11-12 ~ 2026-11-24 · 5회</div></div><div class="spark"><div class="spark-head"><strong>합격기원_77</strong><span>45 → 70점 (+25.0)</span></div><svg viewBox="0 0 220 100" role="img" aria-label="합격기원_77 점수 추이"><line class="grid" x1="8" x2="212" y1="41.6" y2="41.6"/><path d="M8.0,54.2 L48.8,50.0 L89.6,41.6 L130.4,37.4 L171.2,41.6 L212.0,33.2"/><circle cx="8.0" cy="54.2" r="4"><title>2026-11-14: 45점</title></circle><circle cx="48.8" cy="50.0" r="4"><title>2026-11-17: 50점</title></circle><circle cx="89.6" cy="41.6" r="4"><title>2026-11-20: 60점</title></circle><circle cx="130.4" cy="37.4" r="4"><title>2026-11-23: 65점</title></circle><circle cx="171.2" cy="41.6" r="4"><title>2026-11-26: 60점</title></circle><circle cx="212.0" cy="33.2" r="4"><title>2026-11-29: 70점</title></circle></svg><div class="spark-foot">2026-11-14 ~ 2026-11-29 · 6회</div></div></div>
+    <p class="muted" style="margin-top:8px">세로축 0~100점, 점선은 60점(D 기준). 점에 마우스를 올리면 날짜와 점수가 보입니다.</p>
+  </section>
+
+  <section>
+    <h2>데이터 참고</h2>
+    <ul class="notes"><li>없음</li></ul>
+  </section>
+</main>
+</body>
+</html>

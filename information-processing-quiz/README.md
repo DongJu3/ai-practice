@@ -54,6 +54,18 @@
   - 내 닉네임이 없고 파일에 플레이어가 1명 → 프로필과 기록을 내 것으로 복원
   - 그 외 플레이어 → 순위표에 추가 (같은 닉네임이면 교체)
 
+## 선생님 모드 (Claude Code 커스텀 명령어)
+
+| 명령어 | 하는 일 |
+|------|------|
+| `/teacher-dashboard` | 아래 단계를 한 번에 실행하고 요약 (통합) |
+| `/collect-results` | `data/results.json` + `data/results-*.json` 수집·검증 |
+| `/analyze-results` | 반 평균 대비, 추이, 과목별·난이도별 정답률 비교 |
+| `/create-report [html]` | 플레이어별 점수·정답률·등급 보고서 (평균 점수 절대평가: A 90 / B 80 / C 70 / D 60 / F) |
+
+학생 결과를 더 모으려면 앱의 [결과 내보내기] 파일을 `data/results-<이름>.json`으로 넣습니다.
+결과는 `teacher_report.html`(서버 없이 브라우저로 열기)에 표와 그래프로 저장됩니다.
+
 ## results.json 형식
 
 `data/results.json`(샘플)과 [결과 내보내기] 파일은 같은 형식입니다. 다른 도구(커스텀 명령어 등)가 이 형식을 읽습니다.
