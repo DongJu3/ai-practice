@@ -46,3 +46,41 @@
    - `.env`는 추적되지 않는다.
    - `.env.example`의 값은 모두 비어 있다.
    - 알려진 키 형식(`sk-or-…`, `Bearer …`) 검색 결과도 0건이다.
+
+## fridge-recipe-app: TEXT 모델 교체 후 재확인 (2026-12-09)
+
+### 요청
+
+사용자가 TEXT_MODEL을 바꾼 뒤, TEXT 모델만 다시 확인한다 (IMAGE 모델은 호출하지 않음).
+
+### 결과
+
+- 새 TEXT_MODEL: `meta/muse-ember-1.1:free`
+- 처음 실행: HTTP 200, 0.9초였지만 **응답이 비어 FAIL** (`finish=length`, 출력 60토큰)
+- 토큰 한도를 60에서 600으로 올린 뒤: **PASS** (HTTP 200, 1.3초, 응답 "양파달걀볶음", 입력 31 / 출력 291토큰, `finish=stop`)
+
+### 문제
+
+- 응답은 200으로 왔는데 `content`가 비어 있었다. 종료 이유는 `finish=length`였고, 출력 토큰이 한도와 같은 60개였다.
+
+### 원인
+
+- 이 모델은 답을 쓰기 전에 내부적으로 생각하는 **추론(reasoning) 모델**이다.
+- 진단 결과(응답의 필드 이름과 길이만 확인, 내용과 키는 출력하지 않음): 응답에 `reasoning_details`가 있었다. `max_tokens=60`에서는 60토큰을 모두 생각에 쓰고 `content`가 비어 있었다(`None`). `max_tokens=600`에서는 177토큰을 쓰고 `finish=stop`으로 답("양파 달걀볶음")을 냈다.
+- 모델 문제가 아니라 테스트의 토큰 한도(60)가 추론 모델에 비해 너무 작았던 것이다.
+
+### 수정 (`test_api.py`)
+
+1. `TEXT_MAX_TOKENS = 600` 상수를 두고, 텍스트 테스트의 `max_tokens`를 60에서 600으로 올렸다.
+2. 응답이 비었고 `finish=length`이면 "추론 모델이 max_tokens를 생각에 모두 써서 답이 비었을 수 있음 (max_tokens를 늘릴 것)"이라는 안내를 출력한다.
+3. `--only text` / `--only image` 옵션을 추가해 한 모델만 호출할 수 있게 했다 (옵션이 없으면 둘 다).
+4. `--no-retry` 옵션을 추가했다. 지정하면 429가 나도 다시 시도하지 않고 모델마다 정확히 한 번만 호출한다.
+5. 앞으로 레시피 생성 코드에서도 이 모델은 생각에 토큰을 쓰므로, 토큰 한도를 넉넉히 잡아야 한다.
+
+## fridge-recipe-app: IMAGE 모델 단독 테스트 (2026-12-09)
+
+- 실행: `python fridge-recipe-app/test_api.py --only image --no-retry` (호출 1회, 반복 없음)
+- 이미지: 스크립트가 만든 가상 이미지(빨간 64×64 PNG). 냉장고 사진은 아직 받지 않았다.
+- 모델: `google/gemma-4-26b-a4b-it:free`
+- 결과: **FAIL**, HTTP 429 (0.4초). 오류 원문: "Provider returned error … google/gemma-4-26b-a4b-it:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own limits"
+- 판단: 요청대로 다시 시도하지 않았다. 원인은 앞선 테스트와 같은 업스트림 공유 한도이며, 키나 설정 오류는 아니다. 같은 모델은 이전 실행 2에서 HTTP 200으로 "Red"라고 답해 정상 동작한 적이 있다.

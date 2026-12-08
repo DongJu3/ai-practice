@@ -25,6 +25,8 @@ API_URL = "https://openrouter.ai/api/v1/chat/completions"
 ENV_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env")
 REQUIRED = ["OPENROUTER_API_KEY", "IMAGE_MODEL", "TEXT_MODEL"]
 TIMEOUT = 90
+# 추론(reasoning) 모델은 답을 쓰기 전에 생각에 토큰을 쓰므로 너무 작으면 답이 비어 버린다 (60 → 600)
+TEXT_MAX_TOKENS = 600
 
 
 def load_env(path):
@@ -57,15 +59,17 @@ def red_square_png(size=64):
             + chunk(b"IEND", b""))
 
 
+NO_RETRY = "--no-retry" in sys.argv  # 지정하면 모델마다 정확히 한 번만 호출
 RETRY_WAITS = [10, 30]  # 429(요청 한도 초과) 일 때 재시도 전 대기(초). Retry-After 가 있으면 그 값을 우선
 
 
 def call(key, model, messages, max_tokens):
     """429 이면 최대 len(RETRY_WAITS)번 더 시도한다 (무료 모델은 공유 한도로 자주 429)."""
-    for attempt in range(len(RETRY_WAITS) + 1):
+    waits = [] if NO_RETRY else RETRY_WAITS
+    for attempt in range(len(waits) + 1):
         result = call_once(key, model, messages, max_tokens)
         ok, status, data, _ = result
-        if ok or status != 429 or attempt == len(RETRY_WAITS):
+        if ok or status != 429 or attempt == len(waits):
             return result
         wait = data.get("retry_after") or RETRY_WAITS[attempt]
         print(f"  ({model}: HTTP 429 요청 한도 초과 - {wait}s 후 재시도 {attempt + 1}/{len(RETRY_WAITS)})")
@@ -117,6 +121,8 @@ def report(name, model, ok, status, data, elapsed, key, check=None):
         print(f"  이미지 응답: {len(images)}개")
     print("  응답: " + mask(text[:300], key) if text else "  응답: (텍스트 없음)")
     if not text and not images:
+        if choice.get("finish_reason") == "length":
+            print("  참고: finish=length - 추론 모델이 max_tokens 를 생각에 모두 써서 답이 비었을 수 있음 (max_tokens 를 늘릴 것)")
         print("  판정: FAIL (응답 내용이 비어 있음)")
         return False
     if check:
@@ -136,12 +142,29 @@ def main():
         sys.exit(f"FAIL: 비어 있는 항목 {missing} - .env 를 채운 뒤 다시 실행하세요.")
     key = env["OPENROUTER_API_KEY"]
 
-    results = []
+    # --only text / --only image 로 한쪽만 테스트할 수 있다 (기본: 둘 다)
+    # --no-retry 를 주면 429 가 나도 다시 시도하지 않는다 (모델마다 호출 1번)
+    args = sys.argv[1:]
+    only = None
+    if "--only" in args:
+        i = args.index("--only")
+        only = args[i + 1] if i + 1 < len(args) else ""
+    if only not in (None, "text", "image") or any(a not in ("--only", "--no-retry", only) for a in args):
+        sys.exit("사용법: python test_api.py [--only text|image] [--no-retry]")
+    if NO_RETRY:
+        print("재시도 없음(--no-retry): 모델마다 한 번만 호출")
+
+    results = {}
 
     # 1) TEXT_MODEL: 짧은 텍스트 응답
-    ok, status, data, t = call(key, env["TEXT_MODEL"], [
-        {"role": "user", "content": "달걀과 양파로 만들 수 있는 요리 이름 하나만 한국어로 짧게 답해 주세요."}], 60)
-    results.append(report("TEXT_MODEL", env["TEXT_MODEL"], ok, status, data, t, key))
+    if only in (None, "text"):
+        ok, status, data, t = call(key, env["TEXT_MODEL"], [
+            {"role": "user", "content": "달걀과 양파로 만들 수 있는 요리 이름 하나만 한국어로 짧게 답해 주세요."}], TEXT_MAX_TOKENS)
+        results["TEXT_MODEL"] = report("TEXT_MODEL", env["TEXT_MODEL"], ok, status, data, t, key)
+
+    if only == "text":
+        print(f"\n요약: TEXT_MODEL {'PASS' if results['TEXT_MODEL'] else 'FAIL'}")
+        sys.exit(0 if results["TEXT_MODEL"] else 1)
 
     # 2) IMAGE_MODEL: 이미지 입력(빨간 정사각형) 인식
     png = base64.b64encode(red_square_png()).decode("ascii")
@@ -153,10 +176,10 @@ def main():
         hit = any(w in text.lower() for w in ("red", "빨강", "빨간", "적색"))
         return hit, ("빨간색을 인식함" if hit else "빨간색이라는 답이 없음 - 이미지 입력을 지원하는 모델인지 확인")
 
-    results.append(report("IMAGE_MODEL", env["IMAGE_MODEL"], ok, status, data, t, key, red_check))
+    results["IMAGE_MODEL"] = report("IMAGE_MODEL", env["IMAGE_MODEL"], ok, status, data, t, key, red_check)
 
-    print(f"\n요약: TEXT_MODEL {'PASS' if results[0] else 'FAIL'}, IMAGE_MODEL {'PASS' if results[1] else 'FAIL'}")
-    sys.exit(0 if all(results) else 1)
+    print("\n요약: " + ", ".join(f"{k} {'PASS' if v else 'FAIL'}" for k, v in results.items()))
+    sys.exit(0 if all(results.values()) else 1)
 
 
 if __name__ == "__main__":
