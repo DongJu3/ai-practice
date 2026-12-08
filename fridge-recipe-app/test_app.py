@@ -18,6 +18,7 @@ import zlib
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import ai_client  # noqa: E402
+import accounts as acc  # noqa: E402
 import recipe_flow as rf  # noqa: E402
 import recognition as rec  # noqa: E402
 
@@ -74,7 +75,7 @@ def no_network(*a, **k):
 
 
 @unittest.skipIf(AppTest is None, "streamlit 이 설치되어 있지 않음")
-class AppScreen(unittest.TestCase):
+class ScreenBase(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.env_path = os.path.join(self.tmp.name, ".env")
@@ -88,6 +89,7 @@ class AppScreen(unittest.TestCase):
         ai_client.generate_recipe = self.gen
         ai_client._urlopen = no_network
         self.at = AppTest.from_file(os.path.join(HERE, "app.py"), default_timeout=10)
+        self.at.session_state["user"] = "demo1"  # Step 1·2 테스트는 로그인한 상태에서 시작
 
     def tearDown(self):
         (ai_client.ENV_PATH, ai_client.recognize_ingredients, ai_client.generate_recipe,
@@ -113,6 +115,12 @@ class AppScreen(unittest.TestCase):
     def manual_text(self):
         return next(t for t in self.at.text_input if t.key.startswith("manual_"))
 
+    def make(self):
+        self.at.button(key="make_recipe_btn").click().run()
+
+
+@unittest.skipIf(AppTest is None, "streamlit 이 설치되어 있지 않음")
+class AppScreen(ScreenBase):
     # ---- 시나리오 ----
 
     def test_config_missing_shows_notice_only(self):
@@ -127,7 +135,7 @@ class AppScreen(unittest.TestCase):
         self.assertFalse(self.at.exception)
         self.assertEqual(self.at.title[0].value, "🧊 냉장고를 부탁해")
         self.assertEqual(len(self.at.file_uploader), 1)
-        self.assertEqual(len(self.at.button), 0)
+        self.assertFalse(any(b.key == "recognize_btn" for b in self.at.button))
         self.assertEqual(self.fake.calls, 0)
 
     def test_upload_shows_preview_and_enabled_button_without_calling(self):
@@ -190,7 +198,7 @@ class AppScreen(unittest.TestCase):
         self.at.run()
         self.upload("fake.png", b"this is not an image")
         self.assertIn(rec.MSG_BAD_FILE, self.texts("warning"))
-        self.assertEqual(len(self.at.button), 0)
+        self.assertFalse(any(b.key == "recognize_btn" for b in self.at.button))
         self.assertEqual(self.fake.calls, 0)
 
     def test_screen_never_shows_key_or_model(self):
@@ -265,9 +273,6 @@ class AppScreen(unittest.TestCase):
 
     def chips(self):
         return next(m for m in self.at.multiselect if m.key.startswith("chips_"))
-
-    def make(self):
-        self.at.button(key="make_recipe_btn").click().run()
 
     def test_recipe_once_then_reruns_do_not_call_again(self):
         self.gen.outcomes = [recipe(name="*김치* 볶음밥")]
@@ -351,6 +356,180 @@ class AppScreen(unittest.TestCase):
         self.assertIn(ai_client.RECIPE_FAILED_MESSAGE, shown)
         self.assertNotIn("not json", shown)
         self.assertNotIn("TEST-ONLY-NOT-A-REAL-KEY", shown)
+
+
+@unittest.skipIf(AppTest is None, "streamlit 이 설치되어 있지 않음")
+class Step3Screens(ScreenBase):
+    """단계 C: 데모 로그인 · 프로필 · 저장 · 나의 레시피 · 대시보드."""
+
+    def setUp(self):
+        super().setUp()
+        self.at = AppTest.from_file(os.path.join(HERE, "app.py"), default_timeout=10)  # 로그아웃 상태
+
+    def all_text(self):
+        return "\n".join(str(e.value) for kind in ("title", "warning", "info", "success", "markdown", "caption",
+                                                       "subheader", "metric")
+                         for e in getattr(self.at, kind))
+
+    def login(self, uid, pw):
+        self.at.text_input(key="login_id").input(uid)
+        self.at.text_input(key="login_pw").input(pw)
+        self.at.button(key="login_btn").click().run()
+
+    def go(self, page):
+        self.at.radio(key="page").set_value(page).run()
+
+    def make_and_save(self, name, minutes=15, cuisine="아무거나", text="달걀, 김치"):
+        self.gen.outcomes.append(recipe(name=name, minutes=minutes))
+        self.go("🏠 홈")
+        self.at.radio(key="input_mode").set_value("⌨️ 사진 없이 직접 입력").run()
+        self.manual_text().input(text)
+        self.submit().click().run()
+        self.at.selectbox(key="cuisine").set_value(cuisine).run()
+        self.make()
+        self.at.button(key="save_btn").click().run()
+
+    # ---- 로그인 ----
+
+    def test_login_screen_only_before_login(self):
+        self.at.run()
+        text = self.all_text()
+        self.assertIn(acc.MSG_DEMO_NOTICE, text)
+        self.assertIn(acc.MSG_LOCAL_LOGIN, text)
+        self.assertIn("demo1", text)
+        self.assertIn(acc.MSG_LOCAL_FOOTER, text)  # 하단 안내
+        self.assertEqual(len(self.at.file_uploader), 0)
+        self.assertEqual(len(self.at.sidebar.radio), 0)
+        self.assertNotIn("TEST-ONLY-NOT-A-REAL-KEY", text)
+
+    def test_wrong_login_then_right_login(self):
+        self.at.run()
+        self.login("demo1", "틀린비번")
+        self.assertIn(acc.MSG_LOGIN_FAILED, self.texts("warning"))
+        self.assertEqual(len(self.at.file_uploader), 0)
+        self.login("demo2", "demo5678")
+        self.assertIn("요리새싹님, 오늘 냉장고엔 뭐가 있나요?", self.all_text())
+        self.assertEqual(self.at.session_state["user"], "demo2")
+
+    def test_demo_start_and_footer_on_every_page(self):
+        self.at.run()
+        self.at.button(key="demo_btn").click().run()
+        self.assertIn("냉털요정님, 오늘 냉장고엔 뭐가 있나요?", self.all_text())
+        for page in ("🏠 홈", "📒 나의 레시피", "📊 대시보드", "👤 프로필"):
+            with self.subTest(page=page):
+                self.go(page)
+                self.assertFalse(self.at.exception)
+                self.assertIn(acc.MSG_LOCAL_FOOTER, self.all_text())
+        self.go("📊 대시보드")
+        self.assertIn(acc.MSG_LOCAL_DASHBOARD, self.all_text())  # 대시보드 상단
+        self.go("📒 나의 레시피")
+        self.assertIn(acc.MSG_NO_RECIPES, self.all_text())
+
+    def test_logout_and_accounts_do_not_mix(self):
+        self.at.run()
+        self.at.button(key="demo_btn").click().run()
+        self.make_and_save("김치 달걀볶음밥")
+        self.at.sidebar.button(key="logout_btn").click().run()
+        self.assertIn(acc.MSG_DEMO_NOTICE, self.all_text())  # 로그인 화면으로
+        self.login("demo2", "demo5678")
+        self.assertEqual(self.at.session_state["ingredients"], [])  # 이전 계정의 작업이 안 보임
+        self.go("📒 나의 레시피")
+        self.assertIn(acc.MSG_NO_RECIPES, self.all_text())
+        self.go("📊 대시보드")
+        self.assertEqual([m.value for m in self.at.metric][:3], ["0회", "0회", "0개"])
+        self.at.sidebar.button(key="logout_btn").click().run()
+        self.login("demo1", "demo1234")
+        self.go("📒 나의 레시피")
+        self.assertEqual(len(self.at.expander), 1)
+
+    # ---- 프로필 ----
+
+    def test_profile_reflects_on_home_and_recipe_request(self):
+        self.at.run()
+        self.at.button(key="demo_btn").click().run()
+        self.go("👤 프로필")
+        form_inputs = self.at.text_input
+        form_inputs[0].input("요리왕")
+        form_inputs[1].input("땅콩, 새우")
+        self.at.selectbox[0].set_value("중식")
+        next(b for b in self.at.button if b.label == "프로필 저장").click().run()
+        self.assertFalse(self.at.exception)
+        self.assertTrue(any("프로필을 저장했어요" in s for s in self.texts("success")))
+        self.gen.outcomes.append(recipe())
+        self.go("🏠 홈")
+        self.assertIn("요리왕님, 오늘 냉장고엔 뭐가 있나요?", self.all_text())
+        self.at.radio(key="input_mode").set_value("⌨️ 사진 없이 직접 입력").run()
+        self.manual_text().input("달걀, 땅콩")
+        self.submit().click().run()
+        self.assertEqual(self.at.selectbox(key="cuisine").value, "중식")
+        self.assertEqual(self.at.text_input(key="avoid_text").value, "땅콩, 새우")
+        self.make()
+        self.assertEqual(self.gen.args[0][1], "중식")
+        self.assertEqual(self.gen.args[0][3], ["땅콩", "새우"])  # 알레르기를 '사용하지 말 것'으로 함께 보냄
+
+    def test_profile_invalid_nickname(self):
+        self.at.run()
+        self.at.button(key="demo_btn").click().run()
+        self.go("👤 프로필")
+        self.at.text_input[0].input("가")
+        next(b for b in self.at.button if b.label == "프로필 저장").click().run()
+        self.assertIn(acc.MSG_NICK, self.texts("warning"))
+
+    # ---- 저장 · 나의 레시피 ----
+
+    def test_save_duplicate_search_delete(self):
+        self.at.run()
+        self.at.button(key="demo_btn").click().run()
+        self.make_and_save("김치 달걀볶음밥")
+        self.assertIn(acc.MSG_SAVED, self.texts("success"))
+        self.at.button(key="save_btn").click().run()
+        self.assertIn(acc.MSG_DUPLICATE, self.texts("info"))
+        self.make_and_save("달걀말이", text="달걀, 대파")
+        self.go("📒 나의 레시피")
+        labels = [e.label for e in self.at.expander]
+        self.assertEqual(len(labels), 2)
+        self.assertTrue(labels[0].startswith("🍲 달걀말이"))  # 최신순
+        self.at.text_input(key="recipe_query").input("볶음").run()
+        self.assertEqual(len(self.at.expander), 1)
+        self.at.text_input(key="recipe_query").input("").run()
+        first_id = self.at.session_state["accounts"]["demo1"]["recipes"][-1]["id"]
+        self.at.button(key=f"del_{first_id}").click().run()
+        self.assertIn("이 레시피를 지울까요? 되돌릴 수 없어요.", self.texts("warning"))
+        self.assertEqual(len(self.at.expander), 2)  # 확인 전에는 지우지 않음
+        self.at.button(key=f"del_yes_{first_id}").click().run()
+        self.assertEqual(len(self.at.expander), 1)
+        self.assertEqual(self.gen.calls, 2)
+        self.assertEqual(self.fake.calls, 0)
+
+    # ---- 대시보드 ----
+
+    def test_dashboard_matches_usage(self):
+        self.fake.outcomes = [["달걀", "김치"], ai_client.AIBusyError("HTTP 429"), ["두부"]]
+        self.at.run()
+        self.at.button(key="demo_btn").click().run()
+        self.upload()                                       # 인식 1
+        self.button().click().run()
+        self.upload("b.png", png((0, 255, 0)))              # 바쁨 1 → 다시 시도해 인식 2
+        self.button().click().run()
+        self.button().click().run()
+        self.make_and_save("A", minutes=10, cuisine="한식")      # 생성 1, 저장 1
+        self.gen.outcomes.append(recipe(name="B", minutes=30))
+        self.at.button(key="again_btn").click().run()       # 생성 2 (저장 안 함)
+        self.make_and_save("C", minutes=20, cuisine="양식", text="달걀, 우유")  # 생성 3, 저장 2
+        self.go("📊 대시보드")
+        self.assertFalse(self.at.exception)
+        metrics = {m.label: m.value for m in self.at.metric}
+        self.assertEqual(metrics["재료 인식"], "2회")
+        self.assertEqual(metrics["레시피 생성"], "3회")
+        self.assertEqual(metrics["저장한 레시피"], "2개")
+        self.assertEqual(metrics["평균 조리 시간"], "15분")
+        self.assertEqual(metrics["AI가 바빠서 실패한 횟수 (재시도 후에도 실패)"], "1회")
+        captions = self.texts("caption")
+        self.assertIn("달걀 3 · 김치 2 · 우유 1", captions)
+        self.assertIn("한식 1 · 양식 1", captions)
+        self.assertEqual(len(self.at.get("vega_lite_chart")), 3)
+        self.assertEqual(self.fake.calls, 3)
+        self.assertEqual(self.gen.calls, 3)
 
 
 if __name__ == "__main__":
