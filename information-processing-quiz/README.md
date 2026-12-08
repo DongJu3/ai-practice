@@ -61,10 +61,11 @@
 | `/teacher-dashboard` | 아래 단계를 한 번에 실행하고 요약 (통합) |
 | `/collect-results` | `data/results.json` + `data/results-*.json` 수집·검증 |
 | `/analyze-results` | 반 평균 대비, 추이, 과목별·난이도별 정답률 비교 |
-| `/create-report [html]` | 플레이어별 점수·정답률·등급 보고서 (평균 점수 절대평가: A 90 / B 80 / C 70 / D 60 / F) |
+| `/create-report [html]` | 플레이어별 점수·정답률·등급 보고서 (상대평가: 평균 점수 순위 상위 20%씩 A / B / C / D / F) |
+| `/export-report` | `teacher_report.html`의 표를 `report_detailed.csv`로 저장 (엑셀용 UTF-8 BOM) |
 
 학생 결과를 더 모으려면 앱의 [결과 내보내기] 파일을 `data/results-<이름>.json`으로 넣습니다.
-결과는 `teacher_report.html`(서버 없이 브라우저로 열기)에 표와 그래프로 저장됩니다.
+결과는 `teacher_report.html`(서버 없이 브라우저로 열기)에 표와 그래프로 저장됩니다. CSV는 `report_detailed.csv`입니다.
 
 ## results.json 형식
 

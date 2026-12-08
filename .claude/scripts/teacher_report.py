@@ -7,7 +7,7 @@
 사용법:
   python .claude/scripts/teacher_report.py collect   # 수집·검증
   python .claude/scripts/teacher_report.py analyze   # 분석·비교
-  python .claude/scripts/teacher_report.py report    # 플레이어별 점수·정답률·등급 보고서 (Markdown 출력)
+  python .claude/scripts/teacher_report.py report    # 플레이어별 점수·정답률·등급(상대평가) 보고서 (Markdown 출력)
   python .claude/scripts/teacher_report.py html      # teacher_report.html 생성
 각 단계는 성공 시 'PASS <단계>', 실패 시 'FAIL <단계>: 이유' 를 출력하고 종료 코드 1로 끝난다.
 """
@@ -25,8 +25,9 @@ sys.stdout.reconfigure(encoding="utf-8")
 
 SUBJECTS = ["소프트웨어 설계", "소프트웨어 개발", "데이터베이스 구축", "프로그래밍 언어 활용", "정보시스템 구축관리"]
 DIFFICULTIES = ["초급", "중급", "상급"]
-# 절대평가: 플레이어의 평균 점수(각 회차 점수의 평균) 기준
-GRADES = [("A", 90), ("B", 80), ("C", 70), ("D", 60), ("F", 0)]
+# 상대평가: 평균 점수 순위의 상위 비율(백분위) 기준. (등급, 상위 몇 % 이내)
+GRADES = [("A", 20), ("B", 40), ("C", 60), ("D", 80), ("F", 100)]
+GRADE_RULE = "상대평가, 평균 점수 순위의 상위 비율 기준: A 상위 20% · B 20~40% · C 40~60% · D 60~80% · F 80~100%"
 NICKNAME = re.compile(r"^[가-힣A-Za-z0-9_]{2,12}$")
 
 
@@ -140,11 +141,29 @@ def rate(c, t):
     return c / t * 100 if t else None
 
 
-def grade_of(avg):
+def grade_of(percentile):
+    """상위 백분위(0~100, 작을수록 상위) → 등급."""
     for g, cut in GRADES:
-        if avg >= cut:
+        if percentile <= cut:
             return g
     return "F"
+
+
+def assign_relative_grades(rows):
+    """정렬된 rows 에 상위 백분위와 등급을 매긴다.
+    i번째(0부터) 플레이어의 백분위 = (i + 0.5) / N × 100 (중간 순위 백분위).
+    동점(같은 순위) 플레이어들은 그 자리들의 백분위 평균을 함께 쓴다 → 같은 등급."""
+    n = len(rows)
+    i = 0
+    while i < n:
+        j = i
+        while j + 1 < n and rows[j + 1]["rank"] == rows[i]["rank"]:
+            j += 1
+        pct = statistics.mean((k + 0.5) / n * 100 for k in range(i, j + 1))
+        for k in range(i, j + 1):
+            rows[k]["percentile"] = pct
+            rows[k]["grade"] = grade_of(pct)
+        i = j + 1
 
 
 def merge_scores(records, key):
@@ -182,7 +201,6 @@ def analyze(players):
             # 과목이 2개 이상 기록돼야 강점/약점을 비교할 수 있음
             "strong": max(subj_rates, key=subj_rates.get) if len(subj_rates) >= 2 else None,
             "weak": min(subj_rates, key=subj_rates.get) if len(subj_rates) >= 2 else None,
-            "grade": grade_of(avg),
         })
     # 등급 기준과 같은 평균 점수로 정렬, 같으면 정답률 → 풀이 횟수
     rows.sort(key=lambda r: (-r["avg"], -r["accuracy"], -r["attempts"]))
@@ -191,6 +209,7 @@ def analyze(players):
         if i == 0 or round(r["avg"], 1) != round(rows[i - 1]["avg"], 1):
             rank = i + 1
         r["rank"] = rank
+    assign_relative_grades(rows)
     cls = {}
     if rows:
         cls["players"] = len(rows)
@@ -283,11 +302,12 @@ def step_report():
     today = datetime.date.today().isoformat()
     print(f"# 플레이어별 성적 보고서 ({today})\n")
     print(f"- 대상: {cls['players']}명 / 풀이 {cls['attempts']}회 / 출처: {', '.join(s[0] for s in sources)}")
-    print("- 등급(절대평가, 평균 점수 기준): " + ", ".join(
-        f"{g} {cut}점 이상" if cut else f"{g} 60점 미만" for g, cut in GRADES))
+    print(f"- 등급({GRADE_RULE})")
+    if cls["players"] < len(GRADES):
+        print(f"- 플레이어가 {cls['players']}명이라 {len(GRADES)}개 등급이 모두 나올 수는 없음")
     print(f"- 반 평균 {cls['avg']:.1f}점, 중앙값 {cls['median']:.1f}점\n")
-    table(["순위", "닉네임", "등급", "평균 점수", "최고 점수", "정답률", "풀이 횟수", "푼 문제"],
-          [(r["rank"], r["nickname"], r["grade"], fmt(r["avg"]), r["best"], fmt(r["accuracy"], "%"),
+    table(["순위", "닉네임", "등급", "상위 비율", "평균 점수", "최고 점수", "정답률", "풀이 횟수", "푼 문제"],
+          [(r["rank"], r["nickname"], r["grade"], fmt(r["percentile"], "%"), fmt(r["avg"]), r["best"], fmt(r["accuracy"], "%"),
             r["attempts"], r["questions"]) for r in rows])
     print("\n등급 분포: " + ", ".join(f"{g} {n}명" for g, n in cls["grades"].items()))
     print("\n## 플레이어별 의견 (데이터 기반)")
@@ -325,15 +345,15 @@ def svg_bars(rows):
     h = len(rows) * (bar_h + gap) + 40
     x = lambda v: left + (w - left - right) * v / 100
     out = [f'<svg class="bars" viewBox="0 0 {w} {h}" role="img" aria-label="플레이어별 평균 점수 막대 그래프">']
-    for g, cut in GRADES[:-1]:
-        out.append(f'<line class="cut" x1="{x(cut):.1f}" x2="{x(cut):.1f}" y1="8" y2="{h - 26}"/>'
-                   f'<text class="axis" x="{x(cut):.1f}" y="{h - 10}" text-anchor="middle">{cut} ({g})</text>')
+    for tick in (0, 25, 50, 75, 100):
+        out.append(f'<line class="cut" x1="{x(tick):.1f}" x2="{x(tick):.1f}" y1="8" y2="{h - 26}"/>'
+                   f'<text class="axis" x="{x(tick):.1f}" y="{h - 10}" text-anchor="middle">{tick}</text>')
     for i, r in enumerate(rows):
         y = 12 + i * (bar_h + gap)
         name = html.escape(r["nickname"])
         out.append(
             f'<g class="bar"><title>{name}: 평균 {r["avg"]:.1f}점 / 최고 {r["best"]}점 / 등급 {r["grade"]}</title>'
-            f'<text class="label" x="{left - 10}" y="{y + bar_h * 0.68:.1f}" text-anchor="end">{name}</text>'
+            f'<text class="label" x="{left - 10}" y="{y + bar_h * 0.68:.1f}" text-anchor="end">{name} ({r["grade"]})</text>'
             f'<rect x="{left}" y="{y}" width="{max(x(r["avg"]) - left, 2):.1f}" height="{bar_h}" rx="4"/>'
             f'<line class="best" x1="{x(r["best"]):.1f}" x2="{x(r["best"]):.1f}" y1="{y - 3}" y2="{y + bar_h + 3}"/>'
             f'<text class="value" x="{x(r["avg"]) + 8:.1f}" y="{y + bar_h * 0.68:.1f}">{r["avg"]:.1f}</text></g>')
@@ -362,7 +382,7 @@ def step_html():
 
     player_rows = "".join(
         f'<tr><td>{r["rank"]}</td><td class="name">{esc(r["nickname"])}</td>'
-        f'<td><span class="grade g{r["grade"]}">{r["grade"]}</span></td>'
+        f'<td><span class="grade g{r["grade"]}">{r["grade"]}</span></td><td>{fmt(r["percentile"], "%")}</td>'
         f'<td>{r["avg"]:.1f}</td><td>{r["best"]}</td><td>{fmt(r["accuracy"], "%")}</td>'
         f'<td>{r["attempts"]}</td><td>{r["questions"]}</td><td>{signed(r["vs_class"])}</td>'
         f'<td>{trend_text(r)}</td><td>{esc(r["strong"] or "-")}</td><td>{esc(r["weak"] or "-")}</td></tr>'
@@ -386,7 +406,9 @@ def step_html():
         for r in rows)
 
     grade_dist = "".join(f'<li><span class="grade g{g}">{g}</span> {n}명</li>' for g, n in cls["grades"].items())
-    criteria = " · ".join(f"{g} {cut}점 이상" if cut else f"{g} 60점 미만" for g, cut in GRADES)
+    criteria = GRADE_RULE.split(": ", 1)[1]
+    few = (f" (플레이어가 {cls['players']}명이라 {len(GRADES)}개 등급이 모두 나올 수는 없음)"
+           if cls["players"] < len(GRADES) else "")
     diff_rows = "".join(f"<tr><td>{d}</td><td>{fmt(cls['difficulty_rates'].get(d), '%')}</td></tr>"
                         for d in DIFFICULTIES if d in cls["difficulty_rates"])
     issue_list = "".join(f"<li>{esc(i)}</li>" for i in issues) or "<li>없음</li>"
@@ -459,14 +481,14 @@ def step_html():
       <div class="kpi"><div class="label">반 평균 점수</div><div class="value">{cls['avg']:.1f}</div></div>
       <div class="kpi"><div class="label">반 약점 과목</div><div class="value" style="font-size:1.1rem;padding-top:8px">{esc(weakest)}<br>{cls['subject_rates'][weakest]:.1f}%</div></div>
     </div>
-    <p class="muted" style="margin-top:14px">등급(절대평가, 평균 점수 기준): {criteria}</p>
+    <p class="muted" style="margin-top:14px">등급(상대평가, 평균 점수 순위의 상위 비율 기준): {criteria}{few}</p>
     <ul class="grades">{grade_dist}</ul>
   </section>
 
   <section>
     <h2>플레이어별 성적</h2>
-    <div class="scroll"><table>
-      <thead><tr><th>순위</th><th>닉네임</th><th>등급</th><th>평균 점수</th><th>최고 점수</th><th>정답률</th><th>풀이 횟수</th><th>푼 문제</th><th>반 평균 대비</th><th>첫→마지막</th><th>강점 과목</th><th>약점 과목</th></tr></thead>
+    <div class="scroll"><table id="players-table">
+      <thead><tr><th>순위</th><th>닉네임</th><th>등급</th><th>상위 비율</th><th>평균 점수</th><th>최고 점수</th><th>정답률</th><th>풀이 횟수</th><th>푼 문제</th><th>반 평균 대비</th><th>첫→마지막</th><th>강점 과목</th><th>약점 과목</th></tr></thead>
       <tbody>{player_rows}</tbody>
     </table></div>
     <p class="muted" style="margin-top:8px">순위는 평균 점수 순입니다 (앱 리더보드는 최고 점수 순이라 다를 수 있음).</p>
@@ -477,13 +499,13 @@ def step_html():
     {svg_bars(rows)}
     <div class="legend"><span><span class="sw" style="background:var(--primary)"></span>평균 점수</span>
       <span><span class="sw" style="background:var(--text);width:3px;height:14px"></span>최고 점수</span>
-      <span>점선: 등급 기준선</span></div>
+      <span>점선: 25점 간격 눈금 · 이름 옆 괄호는 등급</span></div>
   </section>
 
   <section>
     <h2>과목별 정답률</h2>
-    <div class="scroll"><table>
-      <thead><tr><th></th>{''.join(f'<th>{esc(s)}</th>' for s in subjects)}</tr></thead>
+    <div class="scroll"><table id="subjects-table">
+      <thead><tr><th>닉네임</th>{''.join(f'<th>{esc(s)}</th>' for s in subjects)}</tr></thead>
       <tbody>{heat_rows}</tbody>
     </table></div>
     <div class="legend"><span>색이 진할수록 정답률이 높음</span>
@@ -497,7 +519,7 @@ def step_html():
   <section>
     <h2>점수 추이</h2>
     <div class="sparks">{sparks}</div>
-    <p class="muted" style="margin-top:8px">세로축 0~100점, 점선은 60점(D 기준). 점에 마우스를 올리면 날짜와 점수가 보입니다.</p>
+    <p class="muted" style="margin-top:8px">세로축 0~100점, 점선은 60점 참고선. 점에 마우스를 올리면 날짜와 점수가 보입니다.</p>
   </section>
 
   <section>
