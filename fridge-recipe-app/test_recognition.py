@@ -151,6 +151,59 @@ class Outcomes(unittest.TestCase):
         self.assertEqual(rec.summary_text(["a", "b"]), "재료 2개를 찾았어요")
 
 
+class IngredientList(unittest.TestCase):
+    """단계 A: 사진 결과와 직접 입력이 같은 목록 형식으로 넘어간다."""
+
+    def test_parse_comma_text(self):
+        self.assertEqual(rec.parse_ingredients_text(" 달걀,양파 ,, 김치 ,달걀"), (["달걀", "양파", "김치"], None))
+        self.assertEqual(rec.parse_ingredients_text("두부，대파、버섯\n우유"), (["두부", "대파", "버섯", "우유"], None))
+
+    def test_parse_rejects_empty_and_limits(self):
+        self.assertEqual(rec.parse_ingredients_text(""), (None, rec.MSG_NO_ITEMS))
+        self.assertEqual(rec.parse_ingredients_text(" , ,"), (None, rec.MSG_NO_ITEMS))
+        self.assertEqual(rec.parse_ingredients_text("가" * 21), (None, rec.MSG_ITEM_LIMIT))
+        many = ", ".join(f"재료{i}" for i in range(21))
+        self.assertEqual(rec.parse_ingredients_text(many), (None, rec.MSG_ITEM_LIMIT))
+        ok = ", ".join(f"재료{i}" for i in range(20))
+        self.assertEqual(len(rec.parse_ingredients_text(ok)[0]), 20)
+
+    def test_photo_result_becomes_handoff_list(self):
+        state, fake = fresh_state(), FakeRecognize([" 달걀 ", "양파", "달걀", ""])
+        rec.request_recognition(state, "p1")
+        rec.run_pending(state, PNG, "image/png", fake)
+        self.assertEqual(state["ingredients"], ["달걀", "양파"])
+        self.assertEqual(state["ingredients_source"], "photo")
+
+    def test_manual_list_has_same_format(self):
+        state = fresh_state()
+        items, _ = rec.parse_ingredients_text("달걀, 양파")
+        rec.set_ingredients(state, items, "manual")
+        self.assertEqual(state["ingredients"], ["달걀", "양파"])
+        self.assertTrue(all(isinstance(x, str) for x in state["ingredients"]))
+
+    def test_new_photo_clears_photo_list_but_keeps_manual(self):
+        state, fake = fresh_state(), FakeRecognize(["달걀"])
+        rec.request_recognition(state, "p1")
+        rec.run_pending(state, PNG, "image/png", fake)
+        rec.sync_photo(state, "p2")
+        self.assertEqual(state["ingredients"], [])
+        rec.set_ingredients(state, ["김치"], "manual")
+        rec.sync_photo(state, "p3")
+        self.assertEqual(state["ingredients"], ["김치"])
+
+    def test_failed_or_empty_shows_fallback(self):
+        state = fresh_state()
+        self.assertFalse(rec.recognition_failed(state, "p1"))
+        rec.request_recognition(state, "p1")
+        rec.run_pending(state, PNG, "image/png", FakeRecognize(ai_client.AIBusyError("x")))
+        self.assertTrue(rec.recognition_failed(state, "p1"))
+        self.assertEqual(state["ingredients"], [])  # 실패는 목록으로 굳히지 않음
+        state2 = fresh_state()
+        rec.request_recognition(state2, "p1")
+        rec.run_pending(state2, PNG, "image/png", FakeRecognize([]))
+        self.assertTrue(rec.recognition_failed(state2, "p1"))
+
+
 class ReusesAiClient(unittest.TestCase):
     def test_no_new_ai_call_code(self):
         """recognition.py·app.py 에 HTTP/API 호출 코드가 없고 recognize_ingredients 만 쓴다."""

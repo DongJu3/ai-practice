@@ -78,7 +78,13 @@ class AppScreen(unittest.TestCase):
         return [e.value for e in getattr(self.at, kind)]
 
     def button(self):
-        return self.at.button[0]
+        return self.at.button(key="recognize_btn")
+
+    def submit(self, label="이 재료로 정하기"):
+        return next(b for b in self.at.button if b.label == label)
+
+    def manual_text(self):
+        return next(t for t in self.at.text_input if t.key.startswith("manual_"))
 
     # ---- 시나리오 ----
 
@@ -171,6 +177,56 @@ class AppScreen(unittest.TestCase):
         self.assertNotIn("test/fake-image-model", shown)
         self.assertNotIn("HTTP 401", shown)
         self.assertIn(ai_client.FAILED_MESSAGE, shown)
+
+
+    # ---- 단계 A: 직접 입력 대체 경로 ----
+
+    def test_manual_mode_from_start_without_photo(self):
+        self.at.run()
+        self.at.radio(key="input_mode").set_value("⌨️ 사진 없이 직접 입력").run()
+        self.assertEqual(len(self.at.file_uploader), 0)
+        self.manual_text().input("달걀, 양파 ,달걀")
+        self.submit().click().run()
+        self.assertFalse(self.at.exception)
+        self.assertIn("🧺 직접 입력한 재료 (2개)", [h.value for h in self.at.subheader])
+        listing = "\n".join(self.texts("markdown"))
+        self.assertIn("1. 달걀", listing)
+        self.assertIn("2. 양파", listing)
+        self.assertEqual(self.fake.calls, 0)
+
+    def test_manual_invalid_input_warns(self):
+        self.at.run()
+        self.at.radio(key="input_mode").set_value("⌨️ 사진 없이 직접 입력").run()
+        self.manual_text().input(" , ")
+        self.submit().click().run()
+        self.assertIn(rec.MSG_NO_ITEMS, self.texts("warning"))
+        self.assertEqual(len(self.at.subheader), 0)
+
+    def test_fallback_input_appears_after_busy_error(self):
+        self.fake.outcomes = [ai_client.AIBusyError("HTTP 429")]
+        self.at.run()
+        self.upload()
+        self.assertFalse(any(b.label == "이 재료로 정하기" for b in self.at.button))  # 실패 전에는 없음
+        self.button().click().run()
+        self.manual_text().input("김치, 두부")
+        self.submit().click().run()
+        self.assertIn("🧺 직접 입력한 재료 (2개)", [h.value for h in self.at.subheader])
+        self.assertFalse(self.button().disabled)  # 사진 인식도 다시 시도 가능
+        self.assertEqual(self.fake.calls, 1)
+
+    def test_fallback_input_appears_after_empty_result(self):
+        self.fake.outcomes = [[]]
+        self.at.run()
+        self.upload()
+        self.button().click().run()
+        self.assertTrue(any(b.label == "이 재료로 정하기" for b in self.at.button))
+
+    def test_photo_result_is_handed_off_as_list(self):
+        self.fake.outcomes = [["달걀", "양파"]]
+        self.at.run()
+        self.upload()
+        self.button().click().run()
+        self.assertIn("🧺 사진에서 찾은 재료 (2개)", [h.value for h in self.at.subheader])
 
 
 if __name__ == "__main__":
