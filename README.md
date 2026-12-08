@@ -102,6 +102,34 @@ npm run dev
 
 ---
 
+### 4. 🧊 **Fridge Recipe App** (냉장고 레시피 앱) — 준비 중
+**위치**: `fridge-recipe-app/`
+
+냉장고에 있는 재료로 만들 수 있는 레시피를 추천하는 앱 실습입니다. (준비 중)
+
+---
+
+### 5. 👥 **AI Dev Team** (AI 개발 팀) — 준비 중
+**위치**: `ai-dev-team/`
+
+여러 AI 에이전트가 역할을 나눠 함께 개발하는 팀 워크플로 실습입니다. (준비 중)
+
+---
+
+### 6. 🔌 **MCP Practice** (MCP 실습) — 준비 중
+**위치**: `mcp-practice/`
+
+MCP(Model Context Protocol) 서버와 클라이언트 연동 실습입니다. (준비 중)
+
+---
+
+### 📂 **docs** (공용 문서) — 준비 중
+**위치**: `docs/`
+
+저장소 전체에서 함께 쓰는 문서와 실습 기록을 모아 두는 폴더입니다. (준비 중)
+
+---
+
 ## 🚀 빠른 시작 가이드
 
 ### 필수 요구사항
@@ -169,6 +197,18 @@ ai-practice/
 │       ├── package.json
 │       ├── vite.config.ts
 │       └── README.md
+│
+├── fridge-recipe-app/          # 준비 중
+│   └── README.md
+│
+├── ai-dev-team/                # 준비 중
+│   └── README.md
+│
+├── mcp-practice/               # 준비 중
+│   └── README.md
+│
+├── docs/                       # 준비 중
+│   └── README.md
 │
 └── README.md (이 파일)
 ```

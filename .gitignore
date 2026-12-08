@@ -1,0 +1,18 @@
+# 환경 변수 / 비밀 정보
+.env
+.env.*
+!.env.example
+
+# 의존성 / 가상환경
+node_modules/
+.venv/
+
+# Python 캐시
+__pycache__/
+*.pyc
+
+# 백업 (/quiz-daily 등)
+backup/
+
+# OS
+.DS_Store
