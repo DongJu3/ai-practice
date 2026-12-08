@@ -87,6 +87,12 @@ def _load_env(path=None):
     return env
 
 
+def missing_config(names=("OPENROUTER_API_KEY", "IMAGE_MODEL")):
+    """비어 있는 설정 이름 목록 (값은 돌려주지 않는다). API 를 호출하지 않는다."""
+    env = _load_env()
+    return [n for n in names if not env.get(n)]
+
+
 def _config(path=None):
     env = _load_env(path)
     key, model = env.get("OPENROUTER_API_KEY"), env.get("IMAGE_MODEL")

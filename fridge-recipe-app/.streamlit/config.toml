@@ -1,0 +1,7 @@
+[server]
+# PRD F1-1: 업로드는 5MB 이하 (앱 코드에서도 한 번 더 확인)
+maxUploadSize = 5
+
+[browser]
+# 사용 통계를 Streamlit 에 보내지 않음
+gatherUsageStats = false
