@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 공감 다이어리</title>
+<style>
+  :root {
+    --bg: #FFF8F0;
+    --card: #FFFFFF;
+    --accent: #F4A988;
+    --accent-soft: #FDE7DC;
+    --accent-strong: #E8916B;
+    --text: #4A3B32;
+    --text-sub: #6B5546;
+    --border: #EBD9C8;
+    --warn-bg: #FFF1D6;
+    --warn-border: #E0B66A;
+    --error-bg: #FDECEA;
+    --error-border: #C7564A;
+    --error-text: #8A2A20;
+    --focus: #2F5D8A;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.65;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  .wrap {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 24px 16px 48px;
+  }
+  header { text-align: center; padding: 16px 0 8px; }
+  h1 { margin: 0; font-size: 1.75rem; letter-spacing: -0.02em; }
+  .subtitle { margin: 4px 0 0; color: var(--text-sub); }
+
+  .notice {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    margin: 16px 0;
+    padding: 14px 16px;
+    background: var(--warn-bg);
+    border: 2px solid var(--warn-border);
+    border-radius: var(--radius);
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .notice-icon {
+    flex: none;
+    font-weight: 700;
+    border: 2px solid var(--text);
+    border-radius: 50%;
+    width: 1.6em; height: 1.6em;
+    display: inline-flex; align-items: center; justify-content: center;
+    line-height: 1;
+  }
+  .notice p { margin: 0; }
+  .notice strong { display: block; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin: 16px 0;
+    box-shadow: 0 2px 10px rgba(74, 59, 50, 0.06);
+  }
+
+  label.field-label { display: block; font-weight: 700; margin-bottom: 8px; font-size: 1.05rem; }
+  textarea {
+    width: 100%;
+    min-height: 96px;
+    resize: vertical;
+    padding: 12px 14px;
+    font: inherit;
+    color: var(--text);
+    background: #FFFDFB;
+    border: 2px solid var(--border);
+    border-radius: 12px;
+  }
+  textarea::placeholder { color: #8A7466; }
+  textarea:disabled { background: #F6EFE8; }
+  .counter-row { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: 0.95rem; color: var(--text-sub); }
+  .counter.near { font-weight: 700; color: var(--text); }
+  .hint { margin: 0; }
+
+  .actions { text-align: center; margin-top: 16px; }
+  button {
+    font: inherit;
+    cursor: pointer;
+    border-radius: 999px;
+    border: 2px solid transparent;
+    color: var(--text);
+  }
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent-strong);
+    padding: 12px 32px;
+    font-weight: 700;
+    font-size: 1.05rem;
+    min-width: 180px;
+  }
+  .btn-primary:hover:not(:disabled) { background: var(--accent-strong); }
+  .btn-primary:disabled { cursor: not-allowed; background: #EAD9CE; border-color: #D8C3B5; color: #5E4C41; }
+  .btn-ghost {
+    background: #FFFFFF;
+    border-color: #B89C88;
+    padding: 6px 14px;
+    font-size: 0.95rem;
+  }
+  .btn-ghost:hover { background: var(--accent-soft); }
+
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  textarea:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; border-color: var(--focus); }
+
+  .status { margin: 12px 0 0; text-align: center; min-height: 1.65em; }
+  .status.loading::before {
+    content: "";
+    display: inline-block;
+    width: 0.9em; height: 0.9em;
+    margin-right: 8px;
+    vertical-align: -0.1em;
+    border: 2px solid var(--accent-strong);
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .alert {
+    margin: 12px 0 0;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--error-bg);
+    border: 2px solid var(--error-border);
+    color: var(--error-text);
+  }
+  .alert::before { content: "안내: "; font-weight: 700; }
+  [hidden] { display: none !important; }
+
+  .badge {
+    display: inline-block;
+    background: var(--accent-soft);
+    border: 2px solid var(--accent);
+    border-radius: 999px;
+    padding: 2px 14px;
+    font-weight: 700;
+  }
+  .badge::before { content: "감정: "; font-weight: 400; }
+  .result-message { margin: 12px 0 0; white-space: pre-wrap; font-size: 1.05rem; }
+  .disclaimer { margin: 14px 0 0; font-size: 0.95rem; color: var(--text-sub); }
+
+  .history-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  h2 { margin: 0; font-size: 1.3rem; }
+  .history-note { margin: 6px 0 0; font-size: 0.9rem; color: var(--text-sub); }
+  .entries { list-style: none; margin: 16px 0 0; padding: 0; }
+  .entry {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin-top: 12px;
+    background: #FFFDFB;
+  }
+  .entry-top { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; }
+  .entry-time { font-size: 0.95rem; color: var(--text-sub); }
+  .entry-top .btn-ghost { margin-left: auto; }
+  .entry-text { margin: 10px 0 0; white-space: pre-wrap; font-weight: 600; }
+  .entry-text::before { content: "일기: "; font-weight: 400; color: var(--text-sub); }
+  .entry-message { margin: 6px 0 0; white-space: pre-wrap; }
+  .entry-message::before { content: "공감: "; color: var(--text-sub); }
+  .empty { margin: 16px 0 0; text-align: center; color: var(--text-sub); padding: 16px; border: 2px dashed var(--border); border-radius: var(--radius); }
+
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
+
+  @media (max-width: 420px) {
+    .wrap { padding: 16px 12px 40px; }
+    .card { padding: 16px; }
+    h1 { font-size: 1.5rem; }
+    .btn-primary { width: 100%; min-width: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>AI 공감 다이어리</h1>
+    <p class="subtitle">오늘 하루, 한 줄로 들려주세요</p>
+  </header>
+
+  <aside class="notice" role="note" aria-label="개인 정보 안내">
+    <span class="notice-icon" aria-hidden="true">!</span>
+    <p>
+      <strong>실제 개인 일기는 입력하지 마세요. 입력한 내용은 AI 서비스로 전송됩니다.</strong>
+      AI의 답은 참고용이며 전문 상담을 대신하지 않아요.
+    </p>
+  </aside>
+
+  <main>
+    <section class="card" aria-labelledby="diary-label">
+      <form id="diary-form" novalidate>
+        <label class="field-label" id="diary-label" for="diary-input">오늘 있었던 일</label>
+        <textarea id="diary-input" name="text" maxlength="500" rows="3"
+          placeholder="예: 발표를 망친 것 같아서 하루 종일 우울했어요"
+          aria-describedby="diary-counter diary-hint"></textarea>
+        <div class="counter-row">
+          <p class="hint" id="diary-hint">Enter 로 보내기, Shift+Enter 로 줄바꿈</p>
+          <span class="counter" id="diary-counter" aria-live="off"><span id="count">0</span> / 500<span class="sr-only">자</span></span>
+        </div>
+        <div class="actions">
+          <button type="submit" class="btn-primary" id="submit-btn">마음 들려주기</button>
+        </div>
+        <p class="status" id="status" aria-live="polite"></p>
+        <div class="alert" id="form-error" role="alert" hidden></div>
+      </form>
+    </section>
+
+    <section class="card" id="result" aria-live="polite" aria-labelledby="result-title" hidden>
+      <h2 id="result-title" class="sr-only">AI의 공감 메시지</h2>
+      <span class="badge" id="result-emotion"></span>
+      <p class="result-message" id="result-message"></p>
+      <p class="disclaimer">* AI의 답은 참고용이며 전문 상담을 대신하지 않아요.</p>
+      <div class="alert" id="save-error" hidden></div>
+    </section>
+
+    <section class="card" aria-labelledby="history-title">
+      <div class="history-head">
+        <h2 id="history-title">지난 기록</h2>
+        <button type="button" class="btn-ghost" id="clear-all-btn">전체 삭제</button>
+      </div>
+      <p class="history-note">기록은 이 브라우저에만 저장돼요. 브라우저 데이터를 지우면 기록도 사라져요. (최대 200개)</p>
+      <div class="alert" id="storage-error" role="alert" hidden></div>
+      <p class="empty" id="empty-state" hidden>아직 기록이 없어요. 오늘 하루를 적어 보세요.</p>
+      <ul class="entries" id="entries" aria-label="지난 기록 목록 (최신순)"></ul>
+      <p class="sr-only" id="history-live" aria-live="polite"></p>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var STORAGE_KEY = "empathyDiary.entries";
+  var MAX_ENTRIES = 200;
+  var MAX_CHARS = 500;
+  var FETCH_TIMEOUT_MS = 160000;
+
+  var MSG = {
+    empty: "오늘 있었던 일을 한 줄 적어 주세요.",
+    tooLong: "500자 이하로 적어 주세요.",
+    network: "서버에 연결하지 못했어요. 서버가 켜져 있는지 확인해 주세요.",
+    timeout: "응답이 너무 오래 걸려요. 잠시 후 다시 시도해 주세요.",
+    unknown: "문제가 생겼어요. 잠시 후 다시 시도해 주세요.",
+    badAnswer: "AI 답을 이해하지 못했어요. 다시 시도해 주세요.",
+    loading: "AI가 마음을 읽고 있어요… (최대 2분 30초쯤 걸릴 수 있어요)",
+    saveFail: "기록을 저장하지 못했어요. 브라우저 저장 공간을 확인해 주세요.",
+    loadFail: "저장된 기록을 불러오지 못했어요. 브라우저 저장 공간을 확인해 주세요.",
+    confirmOne: "이 기록을 삭제할까요?",
+    confirmAll: "모든 기록을 삭제할까요? 되돌릴 수 없어요."
+  };
+
+  var form = document.getElementById("diary-form");
+  var input = document.getElementById("diary-input");
+  var countEl = document.getElementById("count");
+  var counterEl = document.getElementById("diary-counter");
+  var submitBtn = document.getElementById("submit-btn");
+  var statusEl = document.getElementById("status");
+  var formError = document.getElementById("form-error");
+  var resultSec = document.getElementById("result");
+  var resultEmotion = document.getElementById("result-emotion");
+  var resultMessage = document.getElementById("result-message");
+  var saveError = document.getElementById("save-error");
+  var storageError = document.getElementById("storage-error");
+  var emptyState = document.getElementById("empty-state");
+  var list = document.getElementById("entries");
+  var clearAllBtn = document.getElementById("clear-all-btn");
+  var historyLive = document.getElementById("history-live");
+
+  var busy = false;
+
+  /* ---------- 작은 도우미 ---------- */
+  function showText(el, text) {
+    el.textContent = text;
+    el.hidden = !text;
+  }
+  function charLength(str) {
+    return Array.from(str).length;
+  }
+  function pad(n) { return n < 10 ? "0" + n : String(n); }
+  function formatTime(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) +
+      " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+  }
+  function makeId() {
+    if (window.crypto && typeof window.crypto.randomUUID === "function") {
+      return window.crypto.randomUUID();
+    }
+    return Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+  }
+  function isValidEntry(e) {
+    return e && typeof e === "object" &&
+      typeof e.id === "string" && typeof e.text === "string" &&
+      typeof e.emotion === "string" && typeof e.message === "string" &&
+      typeof e.createdAt === "string";
+  }
+
+  /* ---------- 저장소 ---------- */
+  // 반환: { entries: [...], ok: boolean }
+  function loadEntries() {
+    var raw;
+    try {
+      raw = window.localStorage.getItem(STORAGE_KEY);
+    } catch (err) {
+      return { entries: [], ok: false };
+    }
+    if (raw === null) return { entries: [], ok: true };
+    try {
+      var data = JSON.parse(raw);
+      if (!Array.isArray(data)) return { entries: [], ok: false };
+      return { entries: data.filter(isValidEntry), ok: true };
+    } catch (err) {
+      return { entries: [], ok: false };
+    }
+  }
+  function saveEntries(entries) {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+      return true;
+    } catch (err) {
+      return false;
+    }
+  }
+
+  /* ---------- 목록 그리기 (textContent 만 사용) ---------- */
+  function renderHistory() {
+    var loaded = loadEntries();
+    showText(storageError, loaded.ok ? "" : MSG.loadFail);
+
+    while (list.firstChild) list.removeChild(list.firstChild);
+    var entries = loaded.entries.slice().reverse(); // 최신순 표시
+
+    emptyState.hidden = entries.length > 0;
+    clearAllBtn.hidden = entries.length === 0;
+
+    entries.forEach(function (entry) {
+      var li = document.createElement("li");
+      li.className = "entry";
+
+      var top = document.createElement("div");
+      top.className = "entry-top";
+
+      var time = document.createElement("time");
+      time.className = "entry-time";
+      time.dateTime = entry.createdAt;
+      time.textContent = formatTime(entry.createdAt);
+
+      var badge = document.createElement("span");
+      badge.className = "badge";
+      badge.textContent = entry.emotion;
+
+      var del = document.createElement("button");
+      del.type = "button";
+      del.className = "btn-ghost";
+      del.textContent = "삭제";
+      del.setAttribute("aria-label", formatTime(entry.createdAt) + " 기록 삭제");
+      del.addEventListener("click", function () { deleteEntry(entry.id); });
+
+      top.appendChild(time);
+      top.appendChild(badge);
+      top.appendChild(del);
+
+      var text = document.createElement("p");
+      text.className = "entry-text";
+      text.textContent = entry.text;
+
+      var msg = document.createElement("p");
+      msg.className = "entry-message";
+      msg.textContent = entry.message;
+
+      li.appendChild(top);
+      li.appendChild(text);
+      li.appendChild(msg);
+      list.appendChild(li);
+    });
+  }
+
+  function addEntry(text, emotion, message) {
+    var loaded = loadEntries();
+    var entries = loaded.entries;
+    entries.push({
+      id: makeId(),
+      text: text,
+      emotion: emotion,
+      message: message,
+      createdAt: new Date().toISOString()
+    });
+    while (entries.length > MAX_ENTRIES) entries.shift(); // 가장 오래된 것부터 제거
+    var ok = saveEntries(entries);
+    renderHistory();
+    return ok;
+  }
+
+  function deleteEntry(id) {
+    if (!window.confirm(MSG.confirmOne)) return;
+    var loaded = loadEntries();
+    var next = loaded.entries.filter(function (e) { return e.id !== id; });
+    if (!saveEntries(next)) {
+      showText(storageError, MSG.saveFail);
+      return;
+    }
+    renderHistory();
+    historyLive.textContent = "기록을 삭제했어요.";
+    var firstBtn = list.querySelector("button");
+    (firstBtn || input).focus();
+  }
+
+  clearAllBtn.addEventListener("click", function () {
+    if (!window.confirm(MSG.confirmAll)) return;
+    var removed = true;
+    try {
+      window.localStorage.removeItem(STORAGE_KEY);
+    } catch (err) {
+      removed = false;
+    }
+    renderHistory();
+    if (!removed) {
+      showText(storageError, MSG.saveFail);
+      return;
+    }
+    historyLive.textContent = "모든 기록을 삭제했어요.";
+    input.focus();
+  });
+
+  /* ---------- 입력 ---------- */
+  function updateCounter() {
+    var n = charLength(input.value);
+    countEl.textContent = String(n);
+    counterEl.classList.toggle("near", n >= MAX_CHARS - 50);
+  }
+  input.addEventListener("input", function () {
+    updateCounter();
+    if (!formError.hidden) showText(formError, "");
+  });
+
+  input.addEventListener("keydown", function (e) {
+    if (e.key !== "Enter" || e.isComposing || e.keyCode === 229) return;
+    if (e.shiftKey && !e.ctrlKey && !e.metaKey) return; // Shift+Enter: 줄바꿈
+    e.preventDefault();
+    if (typeof form.requestSubmit === "function") form.requestSubmit();
+    else submitBtn.click();
+  });
+
+  function setBusy(on) {
+    busy = on;
+    submitBtn.disabled = on;
+    input.readOnly = on;
+    form.setAttribute("aria-busy", on ? "true" : "false");
+    statusEl.classList.toggle("loading", on);
+    statusEl.textContent = on ? MSG.loading : "";
+  }
+
+  /* ---------- 서버 호출 ---------- */
+  function analyze(text) {
+    var controller = typeof AbortController === "function" ? new AbortController() : null;
+    var timer = controller ? setTimeout(function () { controller.abort(); }, FETCH_TIMEOUT_MS) : null;
+
+    return fetch("/api/analyze", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: text }),
+      signal: controller ? controller.signal : undefined
+    }).then(function (res) {
+      return res.json().catch(function () { return null; }).then(function (data) {
+        if (res.ok) {
+          if (data && typeof data.emotion === "string" && typeof data.message === "string" &&
+              data.emotion.trim() && data.message.trim()) {
+            return { ok: true, emotion: data.emotion.trim(), message: data.message.trim() };
+          }
+          return { ok: false, error: MSG.badAnswer };
+        }
+        var errText = data && typeof data.error === "string" && data.error.trim() ? data.error.trim() : MSG.unknown;
+        return { ok: false, error: errText };
+      });
+    }, function (err) {
+      if (err && err.name === "AbortError") return { ok: false, error: MSG.timeout };
+      return { ok: false, error: MSG.network };
+    }).then(function (result) {
+      if (timer) clearTimeout(timer);
+      return result;
+    });
+  }
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (busy) return; // 중복 전송 방지
+
+    var text = input.value.trim();
+    if (!text) {
+      showText(formError, MSG.empty);
+      input.focus();
+      return;
+    }
+    if (charLength(text) > MAX_CHARS) {
+      showText(formError, MSG.tooLong);
+      input.focus();
+      return;
+    }
+
+    showText(formError, "");
+    setBusy(true);
+
+    analyze(text).then(function (result) {
+      setBusy(false);
+      if (!result.ok) {
+        showText(formError, result.error);
+        input.focus();
+        return;
+      }
+      resultEmotion.textContent = result.emotion;
+      resultMessage.textContent = result.message;
+      var saved = addEntry(text, result.emotion, result.message);
+      showText(saveError, saved ? "" : MSG.saveFail);
+      resultSec.hidden = false;
+      input.value = "";
+      updateCounter();
+      input.focus();
+    });
+  });
+
+  /* ---------- 시작 ---------- */
+  updateCounter();
+  renderHistory();
+})();
+</script>
+</body>
+</html>
