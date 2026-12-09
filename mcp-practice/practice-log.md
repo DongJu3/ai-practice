@@ -74,3 +74,14 @@
 - 첫 접속 때 콘솔에 favicon 404 오류가 하나 있어 `<link rel="icon" href="data:,">`를 추가했다. 이 한 줄 수정은 테스트 뒤에 넣어서 브라우저로 다시 확인하지는 않았다.
 - 스크린샷이 처음에는 저장소 루트 `screenshots/`에 저장되어 지정 폴더로 옮겼다.
 - `.playwright-mcp/` 폴더가 저장소 루트에 생겨 `.gitignore`에 추가했다.
+
+## 16-D GitHub MCP
+
+- 사용 MCP: GitHub (`get_file_contents`, `list_commits`) — 기존 저장소 `DongJu3/ai-practice`의 같은 경로 `mcp-practice/shopping-list-app/`. 새 저장소는 만들지 않았다.
+- 올라갈 파일 목록 (5개): `shopping-list.html`, `screenshots/01-added.png`, `02-checked.png`, `03-deleted.png`, `04-empty-rejected.png`
+- 불필요 파일 점검: `.env`·토큰·`.playwright-mcp` 없음 (`git ls-files` 확인, `.playwright-mcp/`는 `.gitignore`에 등록).
+- **실습 지시와 다르게 진행한 점:** 이 파일들은 16-A~C 단계마다 `git push`로 이미 원격에 올라가 있었다. 같은 내용을 MCP로 다시 올리면 변경 없는 커밋이 되므로 파일 쓰기는 하지 않고, GitHub MCP로 원격 폴더를 조회해 파일 5개가 있는지와 `shopping-list.html`의 해시가 로컬과 같은지(`10306b2b…`) 확인했다.
+- 동기화: `git fetch` 후 `git pull --ff-only` → "Already up to date", 충돌 없음, `main`이 `origin/main`과 일치.
+- 올라간 커밋:
+  - https://github.com/DongJu3/ai-practice/commit/67abb3d3c4967793688d08a2590458075766dd2d (앱 + localStorage 점검)
+  - https://github.com/DongJu3/ai-practice/commit/cf1b00c7ec4cc2b740fb8a0f6f99e90cbe8789cd (Playwright 스크린샷)
