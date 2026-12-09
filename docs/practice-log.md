@@ -499,3 +499,13 @@
   - 모드 값의 앞뒤 공백은 지우고 받는다.
   - `ai.py` 함수 모양이 PRD 권장안과 다르다. PRD가 최종 결정을 ai-integration-specialist에게 넘겼다.
 - 루트 README와 `ai-dev-team/README.md`의 "준비 중" 표시를 실제 내용으로 바꿨다.
+
+---
+
+# 1~8강 보완 (저장소에 없던 부분)
+
+## 단계 0: CLAUDE.md (3강·7강)
+
+- 저장소 루트 `CLAUDE.md`: 프로젝트 개요, 폴더 목록, 실행·테스트 명령어, 규칙(키·토큰은 `.env`에만, 429는 재시도 후 쉬운 안내, `git add .` 금지 등).
+- `information-processing-quiz/CLAUDE.md`: 프로젝트 설명, 실행 방법, `questions.json` 필드 표, 교차 검증 가이드라인 5가지(출처 없는 정보 금지 / 최상급 기준 명시 / 법령·표준·버전은 기준 연도·버전 / 논란은 `verified:false` / 새 문제는 `/quiz-check` 통과).
+- 에이전트 도움 없이 직접 작성. 코드 변경 없음, 테스트 대상 없음.
