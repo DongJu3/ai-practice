@@ -16,3 +16,6 @@ backup/
 
 # OS
 .DS_Store
+
+# Playwright MCP 임시 파일
+.playwright-mcp/
