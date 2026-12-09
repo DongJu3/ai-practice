@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { useTaskContext } from '../context/TaskContext';
 import { Download, Upload, Trash2, Plus } from 'lucide-react';
+import { BackupError } from '../utils/backup';
 
 const SettingsPage: React.FC = () => {
   const { categories, addCategory, deleteCategory, settings, updateSettings, exportData, importData, clearAllData } = useTaskContext();
@@ -68,8 +69,16 @@ const SettingsPage: React.FC = () => {
         fileInputRef.current.value = '';
       }
     } catch (error) {
-      alert('불러오기에 실패했습니다. 파일 형식을 확인하세요.');
+      // 잘못된 파일은 저장소를 건드리기 전에 거절된다 (기존 데이터는 그대로 남는다)
+      alert(
+        error instanceof BackupError
+          ? `불러오지 않았어요. 기존 데이터는 그대로예요.\n이유: ${error.message}`
+          : '불러오기에 실패했습니다. 파일 형식을 확인하세요.'
+      );
       console.error(error);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
     } finally {
       setLoading(false);
     }
@@ -149,6 +158,25 @@ const SettingsPage: React.FC = () => {
             </div>
           </div>
         </div>
+      </div>
+
+      <div className="card">
+        <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4">자동 분류</h2>
+        <label className="flex items-start space-x-3 cursor-pointer">
+          <input
+            type="checkbox"
+            className="mt-1 w-4 h-4 rounded"
+            checked={settings.autoClassify !== false}
+            onChange={(e) => updateSettings({ ...settings, autoClassify: e.target.checked })}
+          />
+          <span>
+            <span className="block font-medium text-gray-900 dark:text-white">제목 키워드로 카테고리 추천</span>
+            <span className="block text-sm text-gray-500 dark:text-gray-400">
+              새 할 일을 저장할 때 제목의 키워드(예: 운동, 시험, 회의)로 카테고리를 추천하고, 선택한 카테고리와 다르면 확인해요.
+              끄면 추천과 [자동 재분류]가 멈춰요.
+            </span>
+          </span>
+        </label>
       </div>
 
       <div className="card">

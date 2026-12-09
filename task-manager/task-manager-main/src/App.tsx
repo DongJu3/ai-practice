@@ -8,13 +8,16 @@ import CalendarPage from './pages/CalendarPage';
 import StatisticsPage from './pages/StatisticsPage';
 import SettingsPage from './pages/SettingsPage';
 import TaskModal from './components/Common/TaskModal';
+import ShortcutHelp from './components/Common/ShortcutHelp';
+import { resolveShortcut } from './utils/shortcuts';
 import type { Task } from './types';
 
 function AppContent() {
-  const { categories, addTask, updateTask } = useTaskContext();
+  const { categories, settings, addTask, updateTask } = useTaskContext();
   const [currentPage, setCurrentPage] = useState('dashboard');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | undefined>(undefined);
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
 
   useEffect(() => {
     const isDark =
@@ -28,6 +31,37 @@ function AppContent() {
       document.documentElement.classList.remove('dark');
     }
   }, []);
+
+  // 단축키: N 새 할 일, 1~5 페이지 이동, ? 안내, Esc 창 닫기 (글 입력 중에는 동작하지 않음)
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const action = resolveShortcut(event, { modalOpen: isModalOpen, helpOpen: isHelpOpen });
+      if (!action) return;
+      event.preventDefault();
+      switch (action.type) {
+        case 'new-task':
+          setEditingTask(undefined);
+          setIsModalOpen(true);
+          break;
+        case 'navigate':
+          setCurrentPage(action.page);
+          break;
+        case 'help':
+          setIsHelpOpen(true);
+          break;
+        case 'close':
+          if (isHelpOpen) {
+            setIsHelpOpen(false);
+          } else {
+            setIsModalOpen(false);
+            setEditingTask(undefined);
+          }
+          break;
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isModalOpen, isHelpOpen]);
 
   const handleAddTask = () => {
     setEditingTask(undefined);
@@ -78,12 +112,15 @@ function AppContent() {
         isOpen={isModalOpen}
         task={editingTask}
         categories={categories}
+        autoClassify={settings.autoClassify !== false}
         onSave={handleSaveTask}
         onClose={() => {
           setIsModalOpen(false);
           setEditingTask(undefined);
         }}
       />
+
+      <ShortcutHelp isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)} />
     </>
   );
 }

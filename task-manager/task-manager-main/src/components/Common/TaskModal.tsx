@@ -2,17 +2,20 @@ import React, { useState, useEffect } from 'react';
 import { X, Plus, Trash2 } from 'lucide-react';
 import type { Task, Category } from '../../types';
 import { createNewTask } from '../../utils/taskHelper';
+import { suggestForNewTask, type Suggestion } from '../../utils/categoryClassifier';
 
 interface TaskModalProps {
   isOpen: boolean;
   task?: Task;
   categories: Category[];
+  autoClassify?: boolean; // 새 할 일을 저장할 때 제목 키워드로 카테고리를 추천 (기본: 켜짐)
   onSave: (task: Task) => void;
   onClose: () => void;
 }
 
-const TaskModal: React.FC<TaskModalProps> = ({ isOpen, task, categories, onSave, onClose }) => {
+const TaskModal: React.FC<TaskModalProps> = ({ isOpen, task, categories, autoClassify = true, onSave, onClose }) => {
   const [formData, setFormData] = useState<Task>(task || createNewTask(categories[0]?.id || 'cat_other'));
+  const [suggestion, setSuggestion] = useState<Suggestion | null>(null); // 확인을 기다리는 카테고리 추천
 
   useEffect(() => {
     if (task) {
@@ -20,17 +23,32 @@ const TaskModal: React.FC<TaskModalProps> = ({ isOpen, task, categories, onSave,
     } else if (categories.length > 0) {
       setFormData(createNewTask(categories[0].id));
     }
+    setSuggestion(null);
   }, [task, isOpen, categories]);
 
   if (!isOpen) return null;
 
+  const saveTask = (data: Task) => {
+    onSave({ ...data, updatedAt: new Date() });
+    onClose();
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (formData.title.trim()) {
-      onSave({ ...formData, updatedAt: new Date() });
-      onClose();
+    if (!formData.title.trim()) return;
+
+    // 새 할 일: 제목 키워드가 가리키는 카테고리가 선택한 것과 다르면 저장 전에 확인받는다
+    if (!task && autoClassify && !suggestion) {
+      const found = suggestForNewTask(formData.title, formData.categoryId, categories.map((c) => c.id));
+      if (found) {
+        setSuggestion(found);
+        return;
+      }
     }
+    saveTask(formData);
   };
+
+  const suggestedCategory = suggestion ? categories.find((c) => c.id === suggestion.categoryId) : undefined;
 
   const handleAddSubTask = () => {
     const newSubTask = {
@@ -80,7 +98,10 @@ const TaskModal: React.FC<TaskModalProps> = ({ isOpen, task, categories, onSave,
             <input
               type="text"
               value={formData.title}
-              onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+              onChange={(e) => {
+                setFormData({ ...formData, title: e.target.value });
+                setSuggestion(null);
+              }}
               className="input-field w-full"
               placeholder="할 일 제목을 입력하세요"
               autoFocus
@@ -154,7 +175,10 @@ const TaskModal: React.FC<TaskModalProps> = ({ isOpen, task, categories, onSave,
               </label>
               <select
                 value={formData.categoryId}
-                onChange={(e) => setFormData({ ...formData, categoryId: e.target.value })}
+                onChange={(e) => {
+                  setFormData({ ...formData, categoryId: e.target.value });
+                  setSuggestion(null);
+                }}
                 className="input-field w-full"
               >
                 {categories.map((cat) => (
@@ -228,21 +252,46 @@ const TaskModal: React.FC<TaskModalProps> = ({ isOpen, task, categories, onSave,
             </select>
           </div>
 
-          <div className="flex gap-3 pt-4">
-            <button
-              type="button"
-              onClick={onClose}
-              className="btn-secondary flex-1"
+          {suggestion && suggestedCategory ? (
+            <div
+              className="rounded-lg border border-blue-300 bg-blue-50 dark:bg-gray-700 dark:border-blue-500 p-4 space-y-3"
+              role="alert"
+              data-testid="category-suggestion"
             >
-              취소
-            </button>
-            <button
-              type="submit"
-              className="btn-primary flex-1"
-            >
-              {task ? '수정' : '추가'}
-            </button>
-          </div>
+              <p className="text-sm text-gray-900 dark:text-white">
+                이 할 일은 <strong>{suggestedCategory.name}</strong> 카테고리를 추천해요
+                <span className="text-gray-500 dark:text-gray-300"> (제목의 ‘{suggestion.keyword}’ 때문이에요)</span>
+              </p>
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => saveTask({ ...formData, categoryId: suggestion.categoryId })}
+                  className="btn-primary flex-1"
+                >
+                  추천대로 저장
+                </button>
+                <button type="button" onClick={() => saveTask(formData)} className="btn-secondary flex-1">
+                  선택한 대로 저장
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex gap-3 pt-4">
+              <button
+                type="button"
+                onClick={onClose}
+                className="btn-secondary flex-1"
+              >
+                취소
+              </button>
+              <button
+                type="submit"
+                className="btn-primary flex-1"
+              >
+                {task ? '수정' : '추가'}
+              </button>
+            </div>
+          )}
         </form>
       </div>
     </div>

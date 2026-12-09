@@ -2,7 +2,8 @@ import React, { useMemo } from 'react';
 import { useTaskContext } from '../context/TaskContext';
 import { isToday, isOverdue, getCompletionStats } from '../utils/taskHelper';
 import { addDays, isBefore, startOfDay } from 'date-fns';
-import { CheckCircle2, AlertCircle, Calendar, TrendingUp } from 'lucide-react';
+import { CheckCircle2, AlertCircle, Calendar, TrendingUp, Quote } from 'lucide-react';
+import { getQuoteOfTheDay } from '../utils/dailyQuote';
 
 interface DashboardProps {
   onAddTask: () => void;
@@ -10,6 +11,7 @@ interface DashboardProps {
 
 const Dashboard: React.FC<DashboardProps> = ({ onAddTask }) => {
   const { tasks, categories } = useTaskContext();
+  const quote = useMemo(() => getQuoteOfTheDay(), []);
 
   const todayTasks = useMemo(() => {
     return tasks.filter(
@@ -57,6 +59,15 @@ const Dashboard: React.FC<DashboardProps> = ({ onAddTask }) => {
 
   return (
     <div className="space-y-6">
+      <div className="card flex items-start space-x-3" data-testid="daily-quote">
+        <Quote className="text-blue-500 shrink-0 mt-1" size={20} />
+        <div>
+          <p className="text-xs text-gray-500 dark:text-gray-400">오늘의 격언</p>
+          <p className="text-lg font-medium text-gray-900 dark:text-white">{quote}</p>
+          <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">단축키 안내는 ? 키를 누르세요</p>
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div className="card">
           <div className="flex items-center justify-between">

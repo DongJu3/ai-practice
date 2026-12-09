@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState, useCallback } fr
 import type { Task, Category, AppSettings } from '../types';
 import { db } from '../utils/storage/db';
 import { generateRecurrenceTask } from '../utils/taskHelper';
+import { parseBackup } from '../utils/backup';
 
 interface TaskContextType {
   tasks: Task[];
@@ -10,6 +11,7 @@ interface TaskContextType {
   addTask: (task: Task) => Promise<void>;
   updateTask: (task: Task) => Promise<void>;
   deleteTask: (taskId: string) => Promise<void>;
+  deleteCompletedTasks: () => Promise<number>;
   addCategory: (category: Category) => Promise<void>;
   updateCategory: (category: Category) => Promise<void>;
   deleteCategory: (categoryId: string) => Promise<void>;
@@ -133,6 +135,26 @@ export const TaskProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
+  // 완료한 할 일을 한꺼번에 지운다. 지운 개수를 돌려준다. 일부만 실패하면 지운 것은 화면에서도 빼고 오류를 다시 던진다.
+  const deleteCompletedTasks = useCallback(async () => {
+    const ids = tasks.filter((t) => t.completed).map((t) => t.id);
+    const deleted = new Set<string>();
+    try {
+      for (const id of ids) {
+        await db.deleteTask(id);
+        deleted.add(id);
+      }
+    } catch (error) {
+      console.error('Failed to delete completed tasks:', error);
+      throw error;
+    } finally {
+      if (deleted.size > 0) {
+        setTasks((prev) => prev.filter((t) => !deleted.has(t.id)));
+      }
+    }
+    return deleted.size;
+  }, [tasks]);
+
   const toggleTaskCompletion = useCallback(async (taskId: string) => {
     const task = tasks.find((t) => t.id === taskId);
     if (!task) return;
@@ -217,9 +239,11 @@ export const TaskProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
+  // 가져오기: 파일을 먼저 검증하고(잘못된 파일은 저장소를 건드리기 전에 거절), 저장 중 실패하면 원래 데이터로 되돌린다.
   const importData = useCallback(async (jsonData: string) => {
+    const data = parseBackup(jsonData);
+    const snapshot = await db.exportData();
     try {
-      const data = JSON.parse(jsonData);
       await db.importData(data);
       const reloadedTasks = await db.getAllTasks();
       const reloadedCategories = await db.getAllCategories();
@@ -230,6 +254,11 @@ export const TaskProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (reloadedSettings) setSettings(reloadedSettings);
     } catch (error) {
       console.error('Failed to import data:', error);
+      try {
+        await db.importData(snapshot);
+      } catch (restoreError) {
+        console.error('Failed to restore data after a failed import:', restoreError);
+      }
       throw error;
     }
   }, []);
@@ -257,6 +286,7 @@ export const TaskProvider: React.FC<{ children: React.ReactNode }> = ({ children
     addTask,
     updateTask,
     deleteTask,
+    deleteCompletedTasks,
     addCategory,
     updateCategory,
     deleteCategory,

@@ -51,6 +51,7 @@ export interface AppSettings {
   theme: 'light' | 'dark' | 'system';
   dateFormat: string;
   defaultPriority: Priority;
+  autoClassify?: boolean; // 키워드 자동 분류 (없으면 켜짐)
 }
 
 export interface AppState {
