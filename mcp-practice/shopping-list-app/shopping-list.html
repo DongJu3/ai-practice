@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>쇼핑 리스트</title>
+<link rel="icon" href="data:,">
+<style>
+  body { font-family: system-ui, "Malgun Gothic", sans-serif; background: #f4f6f8; margin: 0; padding: 24px; }
+  main { max-width: 420px; margin: 0 auto; background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.1); }
+  h1 { margin: 0 0 16px; font-size: 22px; }
+  form { display: flex; gap: 8px; }
+  input[type=text] { flex: 1; padding: 10px; font-size: 16px; border: 1px solid #bbb; border-radius: 8px; }
+  button { padding: 10px 14px; font-size: 15px; border: 0; border-radius: 8px; background: #2563eb; color: #fff; cursor: pointer; }
+  button.del { background: #dc2626; padding: 6px 10px; font-size: 13px; }
+  #msg { color: #dc2626; min-height: 20px; margin: 6px 0; font-size: 14px; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #eee; }
+  li span { flex: 1; word-break: break-all; }
+  li.done span { text-decoration: line-through; color: #888; }
+  #empty { color: #888; text-align: center; padding: 16px 0; }
+  #count { color: #555; font-size: 14px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🛒 쇼핑 리스트</h1>
+  <form id="form">
+    <input type="text" id="name" placeholder="사야 할 것을 입력하세요" maxlength="50" autocomplete="off" aria-label="아이템 이름">
+    <button type="submit" id="add">추가</button>
+  </form>
+  <div id="msg" role="alert"></div>
+  <ul id="list"></ul>
+  <p id="empty">아직 아이템이 없어요.</p>
+  <div id="count"></div>
+</main>
+
+<script>
+  const KEY = "shopping-list";
+  const $ = (id) => document.getElementById(id);
+
+  // 저장된 값을 안전하게 읽는다. getItem 은 키가 없으면 null 을 돌려주고,
+  // 저장소가 막혀 있거나(SecurityError) 값이 깨졌으면(JSON 오류) 빈 목록으로 시작한다.
+  function load() {
+    try {
+      const data = JSON.parse(localStorage.getItem(KEY));
+      if (!Array.isArray(data)) return [];
+      return data.filter((i) => i && typeof i.text === "string" && i.text.trim())
+                 .map((i) => ({ id: i.id, text: i.text, done: i.done === true }));
+    } catch (e) {
+      return [];
+    }
+  }
+
+  let items = load();   // {id, text, done}
+
+  // setItem 은 용량 초과(QuotaExceededError)나 저장소 차단 때 예외를 던진다.
+  // 실패해도 앱은 계속 동작하고, 저장이 안 됐다는 안내만 보여준다.
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(items));
+      $("msg").textContent = "";
+    } catch (e) {
+      $("msg").textContent = "저장하지 못했어요. 이 창을 닫으면 목록이 사라질 수 있어요.";
+    }
+  }
+
+  // 다른 탭에서 목록이 바뀌면 이 탭에도 반영한다 (storage 이벤트는 다른 문서에서만 발생).
+  window.addEventListener("storage", (e) => {
+    if (e.key === KEY || e.key === null) {
+      items = load();
+      render();
+    }
+  });
+
+  function render() {
+    const list = $("list");
+    list.textContent = "";
+    for (const item of items) {
+      const li = document.createElement("li");
+      li.dataset.id = item.id;
+      if (item.done) li.classList.add("done");
+
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.checked = item.done;
+      box.setAttribute("aria-label", item.text + " 체크");
+      box.addEventListener("change", () => toggle(item.id));
+
+      const label = document.createElement("span");
+      label.textContent = item.text;           // textContent: 입력값을 HTML로 해석하지 않음
+
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "del";
+      del.textContent = "삭제";
+      del.setAttribute("aria-label", item.text + " 삭제");
+      del.addEventListener("click", () => remove(item.id));
+
+      li.append(box, label, del);
+      list.append(li);
+    }
+    $("empty").hidden = items.length > 0;
+    const left = items.filter((i) => !i.done).length;
+    $("count").textContent = items.length ? `전체 ${items.length}개 · 남은 것 ${left}개` : "";
+  }
+
+  function add(text) {
+    items.push({ id: Date.now() + Math.random(), text, done: false });
+    save();
+    render();
+  }
+
+  function toggle(id) {
+    const item = items.find((i) => i.id === id);
+    if (item) item.done = !item.done;
+    save();
+    render();
+  }
+
+  function remove(id) {
+    items = items.filter((i) => i.id !== id);
+    save();
+    render();
+  }
+
+  $("form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const text = $("name").value.trim();
+    if (!text) {                                // 빈 입력(공백만 있는 경우 포함)은 거절
+      $("msg").textContent = "아이템 이름을 입력해 주세요.";
+      $("name").focus();
+      return;
+    }
+    $("msg").textContent = "";
+    add(text);
+    $("name").value = "";
+    $("name").focus();
+  });
+
+  render();
+</script>
+</body>
+</html>

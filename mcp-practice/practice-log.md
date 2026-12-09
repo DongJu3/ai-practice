@@ -34,3 +34,22 @@
 | 위험 | 없음 | 헤맴과 관심의 구분, 표본 부족 |
 
 정리: 일반 방식은 빠르고 아이디어가 많지만 순서와 근거가 약하다. Sequential Thinking은 문제를 쪼개고 앞 단계 결론을 다음 단계에 이어서 분량이 2배 이상이고, 바로 실행 가능한 계획이 나왔다. 대신 시간이 더 걸린다.
+
+## 16-A 쇼핑 리스트 앱
+
+- 파일: `mcp-practice/shopping-list-app/shopping-list.html` (파일 하나, 외부 라이브러리 없음)
+- 기능: 아이템 추가 / 삭제 / 체크(삭선). 빈 입력과 공백만 입력은 "아이템 이름을 입력해 주세요."로 거절. 목록은 `localStorage`에 저장.
+- 입력값은 `textContent`로만 화면에 넣어 HTML로 해석되지 않게 했다.
+
+## 16-B Context7
+
+- 사용 MCP: Context7 (라이브러리 `/mdn/content`, 질의: localStorage의 setItem 예외, getItem 반환값, storage 이벤트)
+- 참고한 내용 (MDN):
+  - `getItem()`은 키가 없으면 `null`을 돌려준다.
+  - `setItem()`은 용량 초과나 사용자 거부 시 `QuotaExceededError`를 던진다. 문자열만 저장되므로 `JSON.stringify`가 필요하다.
+  - `storage` 이벤트는 같은 저장소를 쓰는 다른 문서(다른 탭)에서만 발생한다.
+- 바뀐 점:
+  1. 읽기: `JSON.parse(getItem())`을 try/catch로 감싸고, 배열이 아니거나 항목 모양이 틀리면 버리고 빈 목록으로 시작 (이전에는 깨진 값이면 스크립트가 멈춤).
+  2. 저장: `setItem`을 try/catch로 감싸 실패해도 앱은 계속 동작하고 "저장하지 못했어요" 안내를 표시.
+  3. 다른 탭 동기화: `storage` 이벤트에서 목록을 다시 읽어 화면에 반영.
+- 앱은 계속 동작한다 (16-C에서 추가·체크·삭제·새로고침 유지, 깨진 저장값 상태에서 시작을 확인).
