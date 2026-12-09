@@ -12,6 +12,6 @@ MCP(Model Context Protocol) 서버 연동 실습 폴더입니다. 자세한 기�
 | 16-A | – | 쇼핑 리스트 앱 (추가·삭제·체크, 빈 입력 거절) | `shopping-list-app/shopping-list.html` |
 | 16-B | Context7 | MDN 문서로 localStorage 읽기·저장 점검, 예외 처리와 탭 동기화 추가 | 앱 정상 동작 |
 | 16-C | Playwright | 추가·체크·해제·삭제·새로고침·깨진 저장값 등 8개 항목 자동 테스트 | 8/8 통과, 스크린샷 4장 |
-| 16-D | GitHub | 기존 저장소 같은 경로 업로드 확인, `git pull` 동기화 | 이미 push로 올라가 있어 쓰기 없이 일치 확인 |
+| 16-D | GitHub | 기존 저장소 같은 경로 업로드 확인, `git pull` 동기화. 보완으로 `github-mcp-test.md`를 MCP로 직접 생성 | 일치 확인 + MCP로 직접 쓰기까지 확인 |
 
 앱 실행: `shopping-list-app/shopping-list.html` 을 브라우저로 열면 됩니다.

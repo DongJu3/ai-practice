@@ -85,3 +85,11 @@
 - 올라간 커밋:
   - https://github.com/DongJu3/ai-practice/commit/67abb3d3c4967793688d08a2590458075766dd2d (앱 + localStorage 점검)
   - https://github.com/DongJu3/ai-practice/commit/cf1b00c7ec4cc2b740fb8a0f6f99e90cbe8789cd (Playwright 스크린샷)
+
+### 16-D 보완: MCP로 직접 쓰기까지 확인
+
+- 위 16-D에서는 파일이 이미 `git push`로 올라가 있어 MCP 쓰기를 하지 않았다. 이를 보완해 GitHub MCP(`create_or_update_file`)로 `DongJu3/ai-practice`의 `mcp-practice/github-mcp-test.md`를 새로 만들어 `main`에 올렸다 (같은 경로에 파일이 없음을 먼저 확인).
+- 올리기 전에 파일 이름과 내용을 보여주고 진행했다. 내용: "이 파일은 GitHub MCP로 직접 올렸습니다. (2026-12-09)"
+- 동기화: `git pull --ff-only`로 로컬에 반영, 충돌 없음, 로컬 파일 내용 일치.
+- **MCP로 직접 쓰기까지 확인.**
+- 커밋: https://github.com/DongJu3/ai-practice/commit/98799dfdcdb564e9253ab4e056a37a3e66ef71cb
