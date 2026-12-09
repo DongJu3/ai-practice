@@ -81,6 +81,20 @@
             </div>
         </div>
 
+        <!-- 게임 모드 선택 화면 -->
+        <div id="modeScreen" class="screen">
+            <div class="screen-content">
+                <div class="header">
+                    <h2>게임 모드 선택</h2>
+                    <p>20문제를 어떤 방식으로 풀지 고르세요</p>
+                </div>
+                <div id="modeList" class="menu-grid"></div>
+                <div class="button-group">
+                    <button class="btn btn-outline" onclick="app.goToMain()">메인 화면</button>
+                </div>
+            </div>
+        </div>
+
         <!-- 퀴즈 화면 -->
         <div id="quizScreen" class="screen">
             <div class="screen-content quiz-content">
@@ -90,6 +104,8 @@
                     </div>
                     <div class="quiz-info">
                         <span id="questionNumber" class="question-number">1 / 20</span>
+                        <span id="modeBadge" class="mode-badge" style="display: none;"></span>
+                        <span id="timerBox" class="timer-box" style="display: none;" aria-live="off">⏱ 15초</span>
                         <span id="currentScore" class="current-score">0점</span>
                     </div>
                 </div>
@@ -113,6 +129,7 @@
                     </div>
 
                     <div class="quiz-buttons">
+                        <button id="hintBtn" class="btn btn-outline" onclick="quiz.useHint()" style="display: none;">💡 힌트 보기</button>
                         <button id="confirmBtn" class="btn btn-primary" onclick="quiz.checkAnswer()" disabled>정답 확인</button>
                         <button id="nextBtn" class="btn btn-secondary" onclick="quiz.nextQuestion()" style="display: none;">다음 문제</button>
                     </div>
@@ -132,6 +149,8 @@
             <div class="screen-content">
                 <div class="result-header">
                     <h2>퀴즈 완료!</h2>
+                    <p id="resultMode" class="result-mode"></p>
+                    <p id="resultHintInfo" class="result-hint-info" style="display: none;"></p>
                 </div>
 
                 <div class="result-main">
@@ -263,6 +282,7 @@
                         <thead>
                             <tr>
                                 <th>날짜</th>
+                                <th>모드</th>
                                 <th>문제 수</th>
                                 <th>정답</th>
                                 <th>오답</th>
@@ -443,6 +463,7 @@
     </div>
 
     <!-- 자바스크립트 파일들 -->
+    <script src="js/gameMode.js"></script>
     <script src="js/storage.js"></script>
     <script src="js/questionManager.js"></script>
     <script src="js/quiz.js"></script>

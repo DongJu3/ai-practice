@@ -18,6 +18,9 @@ const app = {
         document.querySelectorAll('.top-nav-btn').forEach(btn => {
             btn.classList.toggle('active', btn.dataset.screen === screenId);
         });
+
+        // 퀴즈 화면을 떠나면 스피드 모드 타이머를 멈춘다 (화면 밖에서 시간 초과가 나지 않도록)
+        if (screenId !== 'quizScreen') quiz.stopTimer();
         window.scrollTo(0, 0);
     },
 
@@ -73,9 +76,41 @@ const app = {
         this.showScreen('mainScreen');
     },
 
-    // 퀴즈 시작
+    // 퀴즈 시작 → 게임 모드 선택 화면
     goToQuiz() {
-        quiz.startQuiz();
+        this.renderModeSelect();
+        this.showScreen('modeScreen');
+    },
+
+    // 모드 선택 화면의 모드 카드와 점수 규칙 표시
+    renderModeSelect() {
+        const list = document.getElementById('modeList');
+        list.innerHTML = '';
+        GameMode.MODE_IDS.forEach(id => {
+            const mode = GameMode.getMode(id);
+            const btn = document.createElement('button');
+            btn.className = 'menu-btn mode-card';
+            btn.dataset.mode = id;
+            btn.onclick = () => this.startGame(id);
+
+            const icon = document.createElement('div');
+            icon.className = 'menu-icon';
+            icon.textContent = mode.icon;
+            const title = document.createElement('div');
+            title.className = 'menu-title';
+            title.textContent = mode.label;
+            const desc = document.createElement('div');
+            desc.className = 'menu-desc';
+            desc.textContent = mode.rule;
+
+            btn.append(icon, title, desc);
+            list.appendChild(btn);
+        });
+    },
+
+    // 고른 게임 모드로 퀴즈 시작
+    startGame(gameMode) {
+        quiz.startQuiz(gameMode);
         this.showScreen('quizScreen');
     },
 
@@ -203,7 +238,7 @@ const app = {
         const tbody = document.getElementById('recordTableBody');
 
         if (records.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--text-secondary); padding: 30px;">학습 기록이 없습니다.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: var(--text-secondary); padding: 30px;">학습 기록이 없습니다.</td></tr>';
             return;
         }
 
@@ -212,9 +247,11 @@ const app = {
         records.forEach(record => {
             const row = document.createElement('tr');
             const accuracy = Math.round((record.correctAnswers / record.totalQuestions) * 100);
+            const modeLabel = GameMode.getMode(record.gameMode).label.replace(' 모드', '');
 
             row.innerHTML = `
                 <td>${record.date}</td>
+                <td>${modeLabel}</td>
                 <td>${record.totalQuestions}</td>
                 <td>${record.correctAnswers}</td>
                 <td>${record.wrongAnswers}</td>

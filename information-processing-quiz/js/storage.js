@@ -44,12 +44,13 @@ const storage = {
 
     // 학습 기록 저장/로드
     // extra: { mode, difficultyScores } (선택) - 3단계에서 추가된 필드
+    //        { gameMode, hintsUsed, gameScore } (선택) - 8강에서 추가된 게임 모드 필드
     saveStudyRecord(totalQuestions, correctAnswers, wrongAnswers, subjectScores, extra = {}) {
         const records = this.getStudyRecords();
         const score = Math.round((correctAnswers / totalQuestions) * 100);
         const now = new Date();
 
-        records.unshift({
+        const record = {
             date: now.toISOString().split('T')[0],
             timestamp: now.toISOString(),
             mode: extra.mode || 'normal',
@@ -59,7 +60,14 @@ const storage = {
             score,
             subjectScores,
             difficultyScores: extra.difficultyScores || {}
-        });
+        };
+        // 게임 모드는 일반이 아닐 때만 기록한다 (필드가 없으면 일반 모드로 본다)
+        if (extra.gameMode && extra.gameMode !== 'normal') {
+            record.gameMode = extra.gameMode;
+            record.gameScore = extra.gameScore;
+            if (extra.gameMode === 'hint') record.hintsUsed = extra.hintsUsed || 0;
+        }
+        records.unshift(record);
 
         // 최근 100개 기록만 유지
         if (records.length > 100) {

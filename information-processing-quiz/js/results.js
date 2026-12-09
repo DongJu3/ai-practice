@@ -117,6 +117,12 @@ const results = {
         };
         if (typeof r.timestamp === 'string' && !isNaN(Date.parse(r.timestamp))) record.timestamp = r.timestamp;
         if (['normal', 'subject', 'wrong'].includes(r.mode)) record.mode = r.mode;
+        // 8강: 게임 모드 필드 (없으면 일반 모드)
+        if (['speed', 'hint'].includes(r.gameMode)) {
+            record.gameMode = r.gameMode;
+            if (Number.isInteger(r.hintsUsed) && r.hintsUsed >= 0) record.hintsUsed = r.hintsUsed;
+            if (Number.isInteger(r.gameScore) && r.gameScore >= 0 && r.gameScore <= 100) record.gameScore = r.gameScore;
+        }
         return record;
     },
 

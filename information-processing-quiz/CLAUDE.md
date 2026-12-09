@@ -12,6 +12,7 @@ python -m http.server 8000     # http://localhost:8000  (index.html 을 직접 �
 ## 구성
 
 - `index.html`, `css/style.css`, `js/` (`app.js` 화면·메뉴, `quiz.js` 출제·채점, `questionManager.js` 문제 로드·통계, `storage.js` localStorage, `results.js` 순위·내보내기)
+- `js/gameMode.js` 게임 모드 규칙(순수 함수, `node --test tests/gameMode.test.js`로 테스트)
 - `data/questions.json` 문제 데이터, `data/results.json` 가상 플레이어 샘플
 - 선생님 모드 명령어(`/teacher-dashboard` 등)와 `/quiz-*` 명령어는 저장소 루트 `.claude/commands/` 에 있다.
 
