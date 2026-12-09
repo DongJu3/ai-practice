@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<!-- Created: 2026-12-09 19:30 -->
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<meta name="description" content="가상의 프리랜서 마케터 한서윤의 포트폴리오 (연습용 허구 페이지)">
+<title>한서윤 · 프리랜서 마케터 포트폴리오 (가상)</title>
+<style>
+  :root { --ink:#1f2933; --white:#fff; }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
+  body { word-break:keep-all; margin:0; font-family:"Segoe UI","Malgun Gothic",sans-serif; font-size:1rem; line-height:1.65; color:var(--ink); }
+  a { color:inherit; }
+  :focus-visible { outline:3px solid #f59e0b; outline-offset:2px; }
+  .skip { position:absolute; left:-999px; top:0; background:#000; color:#fff; padding:8px 14px; z-index:10; }
+  .skip:focus { left:8px; top:8px; }
+  nav { position:sticky; top:0; z-index:5; background:#0b2545; display:flex; flex-wrap:wrap; gap:4px 18px; padding:10px 20px; align-items:center; }
+  nav strong { color:#fff; margin-right:auto; }
+  nav a { color:#e0e7ff; text-decoration:none; padding:4px 2px; }
+  nav a:hover { text-decoration:underline; }
+  section { padding:64px 20px; }
+  .wrap { max-width:960px; margin:0 auto; }
+  h1 { font-size:2.3rem; line-height:1.25; margin:0 0 10px; word-break:keep-all; }
+  h2 { font-size:1.6rem; margin:0 0 18px; }
+  .fiction { display:inline-block; background:rgba(255,255,255,.2); border:1px solid currentColor; border-radius:6px; padding:2px 10px; font-size:1rem; }
+  /* 섹션별 색 톤 */
+  #hero-introduction { background:#1d4ed8; color:#fff; }
+  #performance-metrics { background:#e8f7ee; color:#14532d; }
+  #services-offered { background:#f1ebfb; color:#3b1d6e; }
+  #case-studies { background:#fff3e0; color:#7a3e00; }
+  #contact { background:#0b2545; color:#fff; }
+  /* Before/After 차트 (CSS) */
+  .chart { display:grid; gap:14px; margin-top:26px; background:rgba(255,255,255,.12); border-radius:12px; padding:18px; }
+  .chart h3 { margin:0; font-size:1.05rem; }
+  .row { display:grid; grid-template-columns:90px 1fr; align-items:center; gap:10px; font-size:1rem; }
+  .bar { min-width:max-content; height:24px; border-radius:4px; color:#0b2545; font-weight:600; font-size:1rem; padding:0 8px; display:flex; align-items:center; white-space:nowrap; }
+  .before { background:#cbd5e1; } .after { background:#fde047; }
+  .legend { display:flex; gap:16px; font-size:1rem; }
+  .legend i { display:inline-block; width:12px; height:12px; border-radius:2px; margin-right:6px; vertical-align:-1px; }
+  .note { font-size:1rem; opacity:.9; }
+  ul.years { list-style:none; margin:0; padding:0; display:grid; gap:14px; }
+  ul.years li { background:#fff; border-left:6px solid #16a34a; border-radius:8px; padding:14px 18px; }
+  ul.years b { font-size:1.1rem; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px; }
+  .card { background:#fff; border-radius:10px; padding:18px; box-shadow:0 2px 6px rgba(0,0,0,.12); }
+  .card h3 { margin:0 0 8px; font-size:1.1rem; }
+  #case-studies .card { border-top:5px solid #f97316; }
+  #services-offered .card { border-top:5px solid #7c3aed; }
+  .btn { display:inline-block; background:#fde047; color:#0b2545; font-weight:700; text-decoration:none; padding:12px 22px; border-radius:8px; margin-top:8px; }
+  .btn:hover { background:#facc15; }
+  footer { background:#061a33; color:#cbd5e1; text-align:center; padding:18px; font-size:1rem; }
+  @media (max-width:560px) { h1 { font-size:1.8rem; } section { padding:44px 16px; } .row { grid-template-columns:70px 1fr; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#performance-metrics">본문으로 건너뛰기</a>
+<nav aria-label="주요 메뉴">
+  <strong>한서윤 (가상)</strong>
+  <a href="#hero-introduction">소개</a>
+  <a href="#performance-metrics">성과</a>
+  <a href="#services-offered">서비스</a>
+  <a href="#case-studies">사례</a>
+  <a href="#contact">문의</a>
+</nav>
+
+<main>
+<section id="hero-introduction" aria-labelledby="h-hero">
+  <div class="wrap">
+    <p class="fiction">허구의 인물입니다 · 모든 수치는 예시 데이터</p>
+    <h1 id="h-hero">작은 가게의 온라인 매출을<br>데이터로 키우는 프리랜서 마케터</h1>
+    <p>안녕하세요, 한서윤입니다(가상 인물). 검색·SNS 광고와 콘텐츠를 하나의 흐름으로 설계해 문의가 꾸준히 들어오는 구조를 만듭니다.</p>
+
+    <div class="chart" role="img" aria-label="도입 전과 후 비교. 월 방문자 1,200명에서 4,800명, 월 문의 18건에서 72건, 전환율 1.5%에서 3.0%로 증가. 예시 데이터.">
+      <h3>도입 전(Before) → 후(After) 비교 <span class="note">· 예시 데이터</span></h3>
+      <div class="legend"><span><i class="before"></i>Before</span><span><i class="after"></i>After</span></div>
+      <div class="row"><span>월 방문자</span><div><div class="bar before" style="width:25%">1,200명</div><div class="bar after" style="width:100%;margin-top:4px">4,800명</div></div></div>
+      <div class="row"><span>월 문의</span><div><div class="bar before" style="width:25%">18건</div><div class="bar after" style="width:100%;margin-top:4px">72건</div></div></div>
+      <div class="row"><span>전환율</span><div><div class="bar before" style="width:50%">1.5%</div><div class="bar after" style="width:100%;margin-top:4px">3.0%</div></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="performance-metrics" aria-labelledby="h-perf">
+  <div class="wrap">
+    <h2 id="h-perf">최근 3년 성과 <span class="note">(예시 데이터)</span></h2>
+    <ul class="years">
+      <li><b>2024년</b> · 고객 사 4곳 · 평균 문의 2.1배 · 광고비 대비 수익 2.4배</li>
+      <li><b>2025년</b> · 고객 사 9곳 · 평균 문의 3.0배 · 광고비 대비 수익 3.1배</li>
+      <li><b>2026년</b> · 고객 사 14곳 · 평균 문의 3.8배 · 광고비 대비 수익 3.6배</li>
+    </ul>
+  </div>
+</section>
+
+<section id="services-offered" aria-labelledby="h-serv">
+  <div class="wrap">
+    <h2 id="h-serv">제공 서비스</h2>
+    <div class="cards">
+      <div class="card"><h3>검색 광고 운영</h3><p>키워드 설계부터 입찰·문구 개선까지 월 단위로 관리합니다.</p></div>
+      <div class="card"><h3>SNS 콘텐츠 기획</h3><p>브랜드 톤에 맞춘 월간 콘텐츠 캘린더와 문구를 제공합니다.</p></div>
+      <div class="card"><h3>성과 리포트</h3><p>숫자를 쉬운 말로 풀어 다음 달 할 일까지 정리합니다.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="case-studies" aria-labelledby="h-case">
+  <div class="wrap">
+    <h2 id="h-case">사례 <span class="note">(모두 가상의 업체 · 예시 데이터)</span></h2>
+    <div class="cards">
+      <div class="card"><h3>동네 베이커리 "예시빵집"</h3><p>검색 노출 문구를 바꿔 6개월 만에 주문 문의가 3배가 되었습니다.</p></div>
+      <div class="card"><h3>온라인 문구점 "예시문구"</h3><p>재구매 쿠폰 메시지를 설계해 재구매율을 12%에서 21%로 올렸습니다.</p></div>
+      <div class="card"><h3>1인 요가 스튜디오 "예시요가"</h3><p>후기 콘텐츠를 정리해 체험 수업 신청이 2배가 되었습니다.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="contact" aria-labelledby="h-contact">
+  <div class="wrap">
+    <h2 id="h-contact">문의하기</h2>
+    <p>이 페이지는 연습용이며, 아래 이메일은 실제로 사용되지 않는 예시 주소입니다.</p>
+    <a class="btn" href="mailto:example@example.com?subject=%EB%AC%B8%EC%9D%98%20%EC%98%88%EC%8B%9C">example@example.com 으로 메일 쓰기</a>
+  </div>
+</section>
+</main>
+<footer>© 2026 가상 포트폴리오 · 허구 인물 · 연습용 페이지</footer>
+</body>
+</html>

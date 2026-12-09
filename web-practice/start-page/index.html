@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<!-- Created: 2026-12-09 19:10 -->
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>나의 시작 페이지</title>
+<style>
+  :root { --blue:#4285f4; --red:#ea4335; --yellow:#fbbc05; --green:#34a853; --ink:#202124; --sub:#5f6368; --line:#dadce0; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:"Segoe UI","Malgun Gothic",sans-serif; color:var(--ink); background:#fff; }
+  header { text-align:center; padding:40px 16px 12px; }
+  .logo { font-size:2.6rem; font-weight:700; letter-spacing:-1px; margin:0 0 6px; }
+  .logo span:nth-child(1){color:var(--blue)} .logo span:nth-child(2){color:var(--red)} .logo span:nth-child(3){color:var(--yellow)}
+  .logo span:nth-child(4){color:var(--blue)} .logo span:nth-child(5){color:var(--green)} .logo span:nth-child(6){color:var(--red)}
+  #clock { font-size:2.4rem; font-weight:300; margin:0; }
+  #date { color:var(--sub); margin:4px 0 20px; }
+  form.search { display:flex; max-width:560px; margin:0 auto; border:1px solid var(--line); border-radius:24px; padding:4px 6px 4px 18px; box-shadow:0 1px 4px rgba(32,33,36,.15); }
+  form.search:focus-within { box-shadow:0 1px 8px rgba(66,133,244,.45); border-color:var(--blue); }
+  form.search input { flex:1; border:0; outline:0; font-size:1rem; min-width:0; background:transparent; }
+  form.search button { border:0; background:var(--blue); color:#fff; border-radius:18px; padding:8px 18px; font-size:.95rem; cursor:pointer; }
+  form.search button:hover { background:#3367d6; }
+  main { max-width:900px; margin:28px auto 40px; padding:0 16px; display:grid; grid-template-columns:1fr 1fr; gap:22px; }
+  /* 메모지 느낌: 약간 기울이고 그림자, 위쪽 테이프 */
+  .note { position:relative; border-radius:4px; padding:26px 18px 18px; box-shadow:2px 4px 10px rgba(0,0,0,.18); min-height:210px; }
+  .note::before { content:""; position:absolute; top:-9px; left:50%; width:70px; height:18px; transform:translateX(-50%); background:rgba(255,255,255,.65); box-shadow:0 1px 3px rgba(0,0,0,.2); }
+  .n1 { background:#fff8c5; transform:rotate(-1deg); } .n2 { background:#d6ecff; transform:rotate(.8deg); }
+  .n3 { background:#dff5dc; transform:rotate(.6deg); } .n4 { background:#ffdfe0; transform:rotate(-.8deg); }
+  .note h2 { margin:0 0 10px; font-size:1.05rem; }
+  .temp { font-size:2.2rem; font-weight:300; margin:4px 0; }
+  .muted { color:var(--sub); font-size:.85rem; }
+  .tag { display:inline-block; background:#fff; border:1px solid var(--line); border-radius:10px; padding:0 8px; font-size:.75rem; color:var(--sub); }
+  ul { margin:0; padding:0; list-style:none; }
+  .news li { padding:7px 0; border-bottom:1px dashed rgba(0,0,0,.18); }
+  .news li:last-child { border-bottom:0; }
+  .news small { display:block; color:var(--sub); }
+  .todo form { display:flex; gap:6px; margin-bottom:8px; }
+  .todo input[type=text] { flex:1; min-width:0; padding:7px 9px; border:1px solid var(--line); border-radius:6px; font-size:.95rem; }
+  .todo button { cursor:pointer; border:0; border-radius:6px; background:var(--green); color:#fff; padding:0 12px; }
+  .todo li { display:flex; align-items:center; gap:8px; padding:4px 0; }
+  .todo li.done span { text-decoration:line-through; color:var(--sub); }
+  .todo li span { flex:1; word-break:break-all; }
+  .todo li button { background:transparent; color:var(--red); font-size:1rem; padding:0 4px; }
+  @media (max-width:640px) { main { grid-template-columns:1fr; } .note { transform:none; } }
+  :focus-visible { outline:3px solid var(--blue); outline-offset:2px; }
+</style>
+</head>
+<body>
+<header>
+  <h1 class="logo" aria-label="나의 시작 페이지"><span>시</span><span>작</span><span>페</span><span>이</span><span>지</span><span>!</span></h1>
+  <p id="clock" aria-live="off">--:--:--</p>
+  <p id="date"></p>
+  <form class="search" id="searchForm" role="search">
+    <input id="q" type="search" placeholder="Google에서 검색" aria-label="검색어">
+    <button type="submit">검색</button>
+  </form>
+</header>
+
+<main>
+  <section class="note n1" id="weather" aria-labelledby="wTitle">
+    <h2 id="wTitle">서울 날씨</h2>
+    <p class="temp" id="wTemp">불러오는 중…</p>
+    <p id="wDesc" class="muted"></p>
+    <p id="wSource" class="muted"></p>
+  </section>
+
+  <section class="note n2 news" id="news" aria-labelledby="nTitle">
+    <h2 id="nTitle">기술 뉴스 <span class="tag">예시 데이터</span></h2>
+    <ul>
+      <li>새 웹 표준 기능, 주요 브라우저에서 지원 확대<small>예시 데이터 · 웹</small></li>
+      <li>작은 언어 모델, 스마트폰에서 바로 돌아간다<small>예시 데이터 · AI</small></li>
+      <li>오픈소스 도구로 개인 프로젝트 배포하기<small>예시 데이터 · 개발</small></li>
+      <li>비밀번호 없는 로그인, 어디까지 왔나<small>예시 데이터 · 보안</small></li>
+    </ul>
+  </section>
+
+  <section class="note n3 todo" id="todo" aria-labelledby="tTitle">
+    <h2 id="tTitle">오늘의 할 일</h2>
+    <form id="todoForm">
+      <input type="text" id="todoInput" placeholder="할 일을 입력하세요" maxlength="80" aria-label="새 할 일">
+      <button type="submit">추가</button>
+    </form>
+    <ul id="todoList"></ul>
+    <p class="muted" id="todoEmpty">아직 할 일이 없어요.</p>
+  </section>
+
+  <section class="note n4" id="memo" aria-labelledby="mTitle">
+    <h2 id="mTitle">바로가기</h2>
+    <ul>
+      <li><a href="https://www.google.com" target="_blank" rel="noopener noreferrer">Google</a></li>
+      <li><a href="https://developer.mozilla.org/ko/" target="_blank" rel="noopener noreferrer">MDN 웹 문서</a></li>
+      <li><a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo (날씨 출처)</a></li>
+    </ul>
+    <p class="muted">링크는 새 탭에서 열려요.</p>
+  </section>
+</main>
+
+<script>
+(function () {
+  // ---- 시계 ----
+  var clock = document.getElementById('clock'), dateEl = document.getElementById('date');
+  var days = ['일','월','화','수','목','금','토'];
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function tick() {
+    var d = new Date();
+    clock.textContent = pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+    dateEl.textContent = d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + days[d.getDay()] + '요일';
+  }
+  tick(); setInterval(tick, 1000);
+
+  // ---- 검색 (Google) ----
+  document.getElementById('searchForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var q = document.getElementById('q').value.trim();
+    if (!q) return;
+    window.open('https://www.google.com/search?q=' + encodeURIComponent(q), '_blank', 'noopener');
+  });
+
+  // ---- 서울 날씨 (Open-Meteo, 키 없음) ----
+  var codeText = {0:'맑음',1:'대체로 맑음',2:'구름 조금',3:'흐림',45:'안개',48:'안개',51:'이슬비',53:'이슬비',55:'이슬비',61:'비',63:'비',65:'강한 비',71:'눈',73:'눈',75:'강한 눈',80:'소나기',81:'소나기',82:'강한 소나기',95:'뇌우'};
+  var wTemp = document.getElementById('wTemp'), wDesc = document.getElementById('wDesc'), wSource = document.getElementById('wSource');
+  function showExample() {
+    wTemp.textContent = '3°C';
+    wDesc.textContent = '맑음 · 풍속 2.0 m/s';
+    wSource.textContent = '예시 데이터 (실시간 날씨를 불러오지 못했어요)';
+  }
+  var ctrl = new AbortController(), timer = setTimeout(function () { ctrl.abort(); }, 6000);
+  fetch('https://api.open-meteo.com/v1/forecast?latitude=37.5665&longitude=126.9780&current=temperature_2m,weather_code,wind_speed_10m&timezone=Asia%2FSeoul', { signal: ctrl.signal })
+    .then(function (r) { if (!r.ok) throw new Error('http'); return r.json(); })
+    .then(function (j) {
+      var c = j.current;
+      if (!c || typeof c.temperature_2m !== 'number') throw new Error('shape');
+      wTemp.textContent = Math.round(c.temperature_2m) + '°C';
+      wDesc.textContent = (codeText[c.weather_code] || '날씨 정보') + ' · 풍속 ' + c.wind_speed_10m + ' m/s';
+      wSource.textContent = '출처: Open-Meteo';
+    })
+    .catch(showExample)
+    .finally(function () { clearTimeout(timer); });
+
+  // ---- 오늘의 할 일 (localStorage) ----
+  var KEY = 'startpage.todos.v1', list = document.getElementById('todoList'), empty = document.getElementById('todoEmpty');
+  function load() { try { var a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function save(a) { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) {} }
+  var todos = load();
+  function render() {
+    list.textContent = '';
+    todos.forEach(function (t, i) {
+      var li = document.createElement('li'); if (t.done) li.className = 'done';
+      var cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!t.done; cb.setAttribute('aria-label', t.text + ' 완료');
+      cb.onchange = function () { todos[i].done = cb.checked; save(todos); render(); };
+      var sp = document.createElement('span'); sp.textContent = t.text;
+      var del = document.createElement('button'); del.type = 'button'; del.textContent = '✕'; del.setAttribute('aria-label', t.text + ' 삭제');
+      del.onclick = function () { todos.splice(i, 1); save(todos); render(); };
+      li.append(cb, sp, del); list.appendChild(li);
+    });
+    empty.style.display = todos.length ? 'none' : '';
+  }
+  document.getElementById('todoForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var input = document.getElementById('todoInput'), text = input.value.trim();
+    if (!text) return;
+    todos.push({ text: text, done: false }); save(todos); input.value = ''; render();
+  });
+  render();
+})();
+</script>
+</body>
+</html>
