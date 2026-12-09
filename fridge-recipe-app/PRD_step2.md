@@ -108,8 +108,8 @@ generate_recipe(ingredients: list[str], cuisine: str, difficulty: str) -> dict
 
 | 용도 | 환경 변수 | 현재 `.env` 값 (예시) | 설정 |
 |---|---|---|---|
-| 재료 인식 (Step 1) | `IMAGE_MODEL` | `google/gemma-4-26b-a4b-it:free` | `max_tokens` 600, 타임아웃 60초 |
-| 레시피 생성 | `TEXT_MODEL` | `meta/muse-ember-1.1:free` (추론 모델) | `max_tokens` **2000+**, 타임아웃 **60초 (60초 이상)** |
+| 재료 인식 (Step 1) | `IMAGE_MODEL` | `.env의 IMAGE_MODEL / TEXT_MODEL` 중 IMAGE_MODEL | `max_tokens` 600, 타임아웃 60초 |
+| 레시피 생성 | `TEXT_MODEL` | `.env의 IMAGE_MODEL / TEXT_MODEL` 중 TEXT_MODEL (추론 모델) | `max_tokens` **2000+**, 타임아웃 **60초 (60초 이상)** |
 
 ---
 

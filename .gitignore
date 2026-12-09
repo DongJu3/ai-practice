@@ -19,3 +19,15 @@ backup/
 
 # Playwright MCP 임시 파일
 .playwright-mcp/
+
+# 빌드 결과
+dist/
+
+# 학습된 모델·데이터 (큰 파일, 직접 학습해서 만든다)
+*.h5
+*.keras
+*.pkl
+*.joblib
+mnist.npz
+web_version/models/
+web_version/data/

@@ -90,7 +90,7 @@
 
 | 용도 | 환경 변수 | 현재 `.env` 값 (예시) | 비고 |
 |---|---|---|---|
-| 재료 인식 | `IMAGE_MODEL` | `google/gemma-4-26b-a4b-it:free` | 이미지 입력을 지원해야 한다. 무료 모델이라 429가 자주 난다 |
+| 재료 인식 | `IMAGE_MODEL` | `.env의 IMAGE_MODEL / TEXT_MODEL` 중 IMAGE_MODEL | 이미지 입력을 지원해야 한다. 무료 모델이라 429가 자주 난다 |
 
 - 모델 이름은 **코드에 쓰지 않고** `.env`의 `IMAGE_MODEL`로만 읽는다 (`ai_client.py`가 이미 이렇게 동작함).
 - 호출 설정: `max_tokens` 600, 요청 타임아웃 60초, 재시도 1회(20초 대기).

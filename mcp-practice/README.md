@@ -2,7 +2,33 @@
 
 MCP(Model Context Protocol) 서버 연동 실습 폴더입니다. 자세한 기록은 [practice-log.md](practice-log.md)를 보세요.
 
-## 15~16강 결과
+## 결과
+
+MCP 5종(Notion, Sequential Thinking, Context7, Playwright, GitHub) 연결을 확인하고 15~16강 실습을 마쳤습니다. 쇼핑 리스트 앱을 만들었고 Playwright로 8개 항목을 자동 테스트했습니다(8/8 통과).
+
+## AI를 어떻게 썼는지
+
+Claude Code가 각 MCP 도구를 직접 호출했습니다(노션 페이지 저장, 단계별 추론, 문서 조회, 브라우저 자동 테스트, GitHub 파일 쓰기·확인). 단계별 기록은 [practice-log.md](practice-log.md).
+
+## 기술 스택
+
+HTML/CSS/JS(쇼핑 리스트 앱, localStorage), MCP(Notion, Sequential Thinking, Context7, Playwright, GitHub)
+
+## 실행 방법
+
+`shopping-list-app/shopping-list.html`을 브라우저로 엽니다.
+
+## 테스트 방법
+
+Playwright MCP로 추가·체크·해제·삭제·새로고침·깨진 저장값 등 8개 항목을 실행했고, 결과는 [practice-log.md](practice-log.md)에 있습니다.
+
+## 스크린샷
+
+`shopping-list-app/screenshots/`에 4장이 있습니다. 나머지 캡처 목록은 [SCREENSHOTS.md](../SCREENSHOTS.md)를 보세요.
+
+## 상세 설명 (기존 내용)
+
+### 15~16강 결과
 
 | 단계 | 사용 MCP | 한 일 | 결과 |
 |---|---|---|---|

@@ -6,7 +6,19 @@ PDF를 올리면 서버에서 글자를 뽑아(pypdf) AI가 [일반 요약] 또�
 > ⚠️ 개인 정보가 들어 있는 PDF는 올리지 마세요. PDF에서 뽑은 글은 요약을 위해 AI 서비스로 전송됩니다.
 > AI 요약은 틀릴 수 있어요. 중요한 내용은 원문을 꼭 확인하세요.
 
-## 실행
+## 결과
+
+PDF를 올리면 일반 요약 또는 간단 요약을 돌려주는 로컬 웹 앱(오프라인 테스트 67개 통과).
+
+## AI를 어떻게 썼는지
+
+에이전트 5명 팀이 만들었습니다. PDF 글자 추출은 서버의 pypdf가 하고, AI 호출은 서버만 합니다. 스캔·암호·손상 PDF는 AI를 부르지 않고 안내합니다.
+
+## 기술 스택
+
+Python, Flask, pypdf, OpenRouter(HTTP), HTML/JS
+
+## 실행 방법
 
 ```bash
 # 1) 공유 가상환경 (ai-dev-team/.venv) — 처음 한 번
@@ -22,7 +34,7 @@ copy ..\..\fridge-recipe-app\.env .env
 ..\.venv\Scripts\python server.py
 ```
 
-## 테스트 (오프라인, 테스트 안에서 만든 PDF + 가짜 AI 응답)
+## 테스트 방법 (오프라인, 테스트 안에서 만든 PDF + 가짜 AI 응답)
 
 ```bash
 ..\.venv\Scripts\python -m unittest test_server -v
@@ -43,3 +55,7 @@ copy ..\..\fridge-recipe-app\.env .env
 | `pdf_text.py` | pypdf 텍스트 추출, 스캔·암호·손상 판별 |
 | `ai.py` | OpenRouter 호출(키·모델은 `.env`), 재시도, JSON 응답 검증 |
 | `test_server.py` | 오프라인 테스트 67개 |
+
+## 스크린샷
+
+아직 캡처가 없습니다. 둘 위치: `ai-dev-team/pdf-summary/screenshots/`. 캡처 목록은 [SCREENSHOTS.md](../../SCREENSHOTS.md)를 보세요.

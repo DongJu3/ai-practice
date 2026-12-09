@@ -20,7 +20,7 @@
   - TEXT_MODEL에는 "달걀과 양파로 만들 수 있는 요리" 질문을 보낸다 (max_tokens 60).
   - IMAGE_MODEL에는 코드로 만든 빨간 64×64 PNG를 보내고 색을 묻는다. "red"가 들어 있으면 내용까지 확인된 것으로 본다.
   - 응답이나 오류에 키 문자열이 있으면 `***`로 가린다.
-- 설정된 모델: IMAGE_MODEL과 TEXT_MODEL 모두 `google/gemma-4-26b-a4b-it:free` (같은 무료 모델).
+- 설정된 모델: IMAGE_MODEL과 TEXT_MODEL 모두 `.env`의 IMAGE_MODEL / TEXT_MODEL (같은 무료 모델).
 - 실행 결과 (총 3회):
 
   | 실행 | TEXT_MODEL | IMAGE_MODEL |
@@ -55,7 +55,7 @@
 
 ### 결과
 
-- 새 TEXT_MODEL: `meta/muse-ember-1.1:free`
+- 새 TEXT_MODEL: `.env`의 IMAGE_MODEL / TEXT_MODEL 중 TEXT_MODEL 값을 교체
 - 처음 실행: HTTP 200, 0.9초였지만 **응답이 비어 FAIL** (`finish=length`, 출력 60토큰)
 - 토큰 한도를 60에서 600으로 올린 뒤: **PASS** (HTTP 200, 1.3초, 응답 "양파달걀볶음", 입력 31 / 출력 291토큰, `finish=stop`)
 
@@ -81,8 +81,8 @@
 
 - 실행: `python fridge-recipe-app/test_api.py --only image --no-retry` (호출 1회, 반복 없음)
 - 이미지: 스크립트가 만든 가상 이미지(빨간 64×64 PNG). 냉장고 사진은 아직 받지 않았다.
-- 모델: `google/gemma-4-26b-a4b-it:free`
-- 결과: **FAIL**, HTTP 429 (0.4초). 오류 원문: "Provider returned error … google/gemma-4-26b-a4b-it:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own limits"
+- 모델: `.env`의 IMAGE_MODEL / TEXT_MODEL (IMAGE_MODEL)
+- 결과: **FAIL**, HTTP 429 (0.4초). 오류 원문: "Provider returned error … (모델 ID 생략) is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own limits"
 - 판단: 요청대로 다시 시도하지 않았다. 원인은 앞선 테스트와 같은 업스트림 공유 한도이며, 키나 설정 오류는 아니다. 같은 모델은 이전 실행 2에서 HTTP 200으로 "Red"라고 답해 정상 동작한 적이 있다.
 
 ## fridge-recipe-app: AI 호출 모듈 (2026-12-09)
@@ -582,3 +582,13 @@
 - `web-practice/portfolio/PRD.md` 먼저 작성 후 `index.html`: 가상 인물 명시, 섹션 id(`hero-introduction`, `performance-metrics`, `services-offered`, `case-studies`, `contact`), 섹션별 색 톤, 히어로의 Before/After CSS 막대 차트, 3년 성과 목록, `mailto:example@example.com`.
 - Playwright 점검: 콘솔 오류 0건, 주요 동작 통과. 점검에서 모바일 막대 숫자 넘침·단어 중간 줄바꿈·작은 글자·favicon 404를 찾아 고쳤다. 상세 표는 `web-practice/README.md`.
 - 한계: 색 대비 측정, 스크린 리더 확인은 하지 않았다. 4단계는 한 파일을 이어서 만들었다(단계별 커밋 없음).
+
+## 저장소 정리 (문서와 구조만, 기능 코드 변경 없음)
+
+- 루트 `README.md`를 다시 썼다: 프로젝트 요약표, 1~16강 체크리스트(대체·제외 이유 포함), 교재와 다르게 한 부분, 보안 메모, 디렉터리 트리.
+- 폴더별 README를 같은 틀(결과, AI 사용, 기술 스택, 실행, 테스트, 스크린샷)로 통일했다. 기존 내용은 "상세 설명" 아래에 그대로 두었다(제목 단계만 한 단계 낮춤).
+- 루트 `SCREENSHOTS.md`를 만들어 폴더별 위치와 아직 없는 캡처 목록을 적었다(이미지는 만들지 않음).
+- 이 문서와 `fridge-recipe-app/PRD_step1.md`, `PRD_step2.md`의 실제 모델 이름을 ".env의 IMAGE_MODEL / TEXT_MODEL"로 바꿨다. 이 때문에 위 기록 중 모델 이름이 있던 문장은 이름이 생략되어 있다.
+- 루트 `.gitignore`에 `dist/`, `*.h5`, `*.keras`, `*.pkl`, `*.joblib`, `mnist.npz`, `web_version/models/`, `web_version/data/`를 추가했다. `.env`, `.venv`, `node_modules`, `backup/`, `.playwright-mcp/`, `__pycache__`는 이미 있었다.
+- 확인: 위 항목에 해당하는 파일이 추적되고 있지 않고, 중첩된 `ai-practice/` 폴더는 없다(추적 0개). 마크다운 상대 링크는 깨진 곳이 없다.
+- 교재 체크리스트의 9·11·12강은 냉장고 앱의 단계와 강 번호의 정확한 대응을 저장소 문서만으로는 알 수 없어 "확인 필요"로 표시했다.
