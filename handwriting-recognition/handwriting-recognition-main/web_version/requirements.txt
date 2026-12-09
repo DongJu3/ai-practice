@@ -1,0 +1,6 @@
+# Created: 2026-12-09 18:50
+# Enough to run the offline tests and the server with a model file already present on disk
+# (loading the model itself also needs TensorFlow, see requirements-model.txt).
+flask>=3.0
+numpy>=1.26
+pillow>=10.0

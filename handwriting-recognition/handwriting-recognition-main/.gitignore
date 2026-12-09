@@ -44,3 +44,10 @@ Thumbs.db
 # Old Files
 *.old
 *.bak
+
+# Web version (added 2026-12-09)
+.venv/
+web_version/models/
+web_version/data/
+*.keras
+mnist.npz

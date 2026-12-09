@@ -542,3 +542,22 @@
   - **눈에 띈 점:** 오답 보기의 "모든"(id 13), "항상"(id 17), "최대한"·"최소화"(id 12)가 정답 단서가 될 수 있다.
 - **`/quiz-range 1 10`:** 10문제, 난이도 초급 5 / 중급 4 / 상급 1, 평균 1.60, 표준편차 0.66 → 난이도 몰림 없음(상급이 적음). 정답 위치 1번 1 / 2번 5 / 3번 4 / 4번 0 → **쏠림**(2번 50%, 4번 0개). 전체 21문제도 2번 52%, 4번 5%. 보기 순서 조정과 4번·1번 정답의 상급 문제 추가를 제안.
 - 두 명령어 모두 파일을 수정하지 않았다. 문제 데이터(`questions.json`)는 이번 단계에서 바꾸지 않았고, 발견 사항은 아직 반영하지 않았다.
+
+## 단계 B: 손글씨 인식 폴더 구조·웹 버전 (3강)
+
+대상: `handwriting-recognition/handwriting-recognition-main/`
+
+- **폴더 분리:** `git mv`로 `handwriting_recognition.py`, `run.bat`을 `desktop_version/`으로 옮겼다(이력 유지, rename으로 기록됨). 코드는 바꾸지 않았고, `run.bat`에는 `cd /d "%~dp0"` 한 줄만 추가해 어디서 실행해도 되게 했다. README와 루트 README의 실행 경로를 새 위치로 고쳤다.
+- **CLAUDE.md 3개:** 상위(공통 규칙: "앞으로 만드는 모든 파일은 날짜와 시간을 주석으로 표시한다" 등), `desktop_version/`, `web_version/`.
+- **날짜·시간 주석 규칙 적용:** 이번에 새로 만든 모든 파일 첫 줄에 `Created: 2026-12-09 18:xx`를 넣었다(`.py`는 `#`, HTML·Markdown은 `<!-- -->`, requirements는 `#`). 옮기기만 한 기존 파일은 새 파일이 아니라 그대로 뒀다.
+- **웹 버전(`web_version/`):** 코드·주석 영어, 화면 문구 한국어.
+  - `app.py` Flask(`127.0.0.1:5002`): `GET /`, `GET /status`, `POST /predict`(PNG 데이터 URL → digit, confidence, probabilities). 모델 파일이 없으면 503과 학습 안내, 오류 응답·로그에는 예외 종류만.
+  - `preprocess.py`: 데이터 URL 검증(접두어, base64, 이미지 형식·크기, 2MB 제한), 전처리(투명 배경은 흰색 처리, 색 반전, 글씨 영역 자르기, 20px로 맞추기, 무게중심 중앙 배치). 빈 캔버스는 거절.
+  - `model.py`·`train_model.py`: 데스크톱과 같은 CNN. TensorFlow는 함수 안에서만 import. 학습은 사용자가 실행.
+  - `static/index.html`: 캔버스(마우스·터치·펜), [인식하기 (Recognize)] / [지우기 (Clear)], 결과·신뢰도 막대.
+  - `.gitignore`에 `.venv/`, `web_version/models/`, `web_version/data/`, `*.keras`, `mnist.npz` 추가 (기존 `*.h5`는 이미 있음).
+- **테스트:** `test_app.py` 33개 모두 통과(가짜 모델, TensorFlow·학습·네트워크 없음). 전처리(모양·값 범위·반전·재중앙화·비율·빈 캔버스·투명 PNG), 데이터 URL 검증, API(정상, 모든 숫자, 잘못된 요청, 413, 405, 모델 없음 503, 지연 로드와 1회 로드, 로드·예측 실패 시 예외 내용 비노출, 모델 출력 이상, TensorFlow 미import).
+  - 테스트가 버그를 잡는지 확인하려고 코드를 일부러 망가뜨려 봤다: 색 반전 제거, 중앙 배치 제거, argmax→argmin, 예외 내용 로그 노출, NaN 검사 제거. 5가지 모두 테스트가 실패했고, 원래대로 되돌린 뒤 33개 통과.
+- **브라우저 확인(Playwright, 가짜 모델 서버):** 빈 캔버스는 서버 요청 없이 안내, 세로 선을 그려 [인식하기] → 결과·신뢰도 91% 표시, [지우기]로 초기화, 원 모양을 그려 다시 인식, 콘솔 오류 0건. 이 서버는 임시 스크립트이고 저장소에 포함하지 않았다.
+- **하지 않은 것:** 실제 모델 학습과 실제 모델로 인식 정확도 확인. TensorFlow는 이 PC의 시스템 Python에 있었지만 요청대로 학습은 실행하지 않았다.
+- **사용자가 실행할 명령:** `web_version`에서 `python -m venv .venv` → `.venv\Scripts\pip install -r requirements-model.txt` → `.venv\Scripts\python train_model.py`(마지막 줄에 `Test accuracy`가 보임, 보통 0.99 안팎 기대) → `.venv\Scripts\python app.py` → `http://127.0.0.1:5002`.

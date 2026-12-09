@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<!-- Created: 2026-12-09 18:40 -->
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>손글씨 인식 (웹)</title>
+<link rel="icon" href="data:,">
+<style>
+  body { font-family: system-ui, "Malgun Gothic", sans-serif; background: #f0f0f0; margin: 0; padding: 24px; color: #222; }
+  main { max-width: 360px; margin: 0 auto; text-align: center; }
+  h1 { font-size: 24px; margin: 8px 0 4px; }
+  p.hint { color: #777; margin: 0 0 14px; font-size: 14px; }
+  canvas { background: #fff; border: 2px solid #333; border-radius: 6px; touch-action: none; cursor: crosshair; max-width: 100%; }
+  .buttons { margin: 14px 0; display: flex; gap: 8px; justify-content: center; }
+  button { padding: 10px 18px; font-size: 15px; font-weight: 700; border: 0; border-radius: 6px; cursor: pointer; }
+  #recognize { background: #667eea; color: #fff; }
+  #clear { background: #e0e0e0; color: #333; }
+  button:disabled { opacity: 0.55; cursor: not-allowed; }
+  #result { background: #fff; border: 1px solid #ccc; border-radius: 6px; padding: 14px; min-height: 90px; }
+  #digit { font-size: 56px; font-weight: 700; color: #667eea; line-height: 1.1; }
+  #message { color: #777; font-size: 14px; }
+  #message.error { color: #c0392b; }
+  .bar { height: 10px; background: #e5e7eb; border-radius: 5px; overflow: hidden; margin-top: 8px; }
+  .bar > div { height: 100%; width: 0; background: #667eea; transition: width .2s; }
+</style>
+</head>
+<body>
+<main>
+  <h1>✏️ 손글씨 인식</h1>
+  <p class="hint">0~9 숫자를 하나만 크게 그려 보세요</p>
+
+  <canvas id="canvas" width="280" height="280" aria-label="숫자를 그리는 영역"></canvas>
+
+  <div class="buttons">
+    <button id="recognize" type="button">인식하기 (Recognize)</button>
+    <button id="clear" type="button">지우기 (Clear)</button>
+  </div>
+
+  <div id="result" aria-live="polite">
+    <div id="digit"></div>
+    <div id="confidence"></div>
+    <div class="bar" id="bar" hidden><div id="barFill"></div></div>
+    <div id="message">숫자를 그린 뒤 [인식하기]를 누르세요.</div>
+  </div>
+</main>
+
+<script>
+  // Canvas drawing with pointer events (mouse, touch and pen) and a call to POST /predict.
+  const canvas = document.getElementById("canvas");
+  const ctx = canvas.getContext("2d");
+  const recognizeBtn = document.getElementById("recognize");
+  const digitEl = document.getElementById("digit");
+  const confidenceEl = document.getElementById("confidence");
+  const messageEl = document.getElementById("message");
+  const bar = document.getElementById("bar");
+  const barFill = document.getElementById("barFill");
+
+  let drawing = false;
+  let last = null;
+  let hasInk = false;
+
+  function resetCanvas() {
+    // White background so the exported PNG is never transparent.
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = "#000000";
+    ctx.lineWidth = 16;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    hasInk = false;
+  }
+
+  function pointFromEvent(event) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: (event.clientX - rect.left) * (canvas.width / rect.width),
+      y: (event.clientY - rect.top) * (canvas.height / rect.height),
+    };
+  }
+
+  function showMessage(text, isError) {
+    messageEl.textContent = text;
+    messageEl.classList.toggle("error", Boolean(isError));
+  }
+
+  function clearResult() {
+    digitEl.textContent = "";
+    confidenceEl.textContent = "";
+    bar.hidden = true;
+    barFill.style.width = "0";
+  }
+
+  canvas.addEventListener("pointerdown", (event) => {
+    drawing = true;
+    canvas.setPointerCapture(event.pointerId);
+    last = pointFromEvent(event);
+    // A single tap draws a dot.
+    ctx.beginPath();
+    ctx.moveTo(last.x, last.y);
+    ctx.lineTo(last.x + 0.01, last.y + 0.01);
+    ctx.stroke();
+    hasInk = true;
+  });
+
+  canvas.addEventListener("pointermove", (event) => {
+    if (!drawing) return;
+    const point = pointFromEvent(event);
+    ctx.beginPath();
+    ctx.moveTo(last.x, last.y);
+    ctx.lineTo(point.x, point.y);
+    ctx.stroke();
+    last = point;
+  });
+
+  function stopDrawing() { drawing = false; last = null; }
+  canvas.addEventListener("pointerup", stopDrawing);
+  canvas.addEventListener("pointercancel", stopDrawing);
+
+  document.getElementById("clear").addEventListener("click", () => {
+    resetCanvas();
+    clearResult();
+    showMessage("숫자를 그린 뒤 [인식하기]를 누르세요.", false);
+  });
+
+  recognizeBtn.addEventListener("click", async () => {
+    if (!hasInk) {
+      clearResult();
+      showMessage("아직 아무것도 그리지 않았어요. 0~9 숫자를 그려 주세요.", true);
+      return;
+    }
+    recognizeBtn.disabled = true;
+    showMessage("인식하는 중...", false);
+    try {
+      const response = await fetch("/predict", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ image: canvas.toDataURL("image/png") }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        clearResult();
+        showMessage(data.message || "인식하지 못했어요. 다시 시도해 주세요.", true);
+        return;
+      }
+      const percent = Math.round(data.confidence * 100);
+      digitEl.textContent = String(data.digit);
+      confidenceEl.textContent = "신뢰도: " + percent + "%";
+      barFill.style.width = percent + "%";
+      bar.hidden = false;
+      showMessage(percent < 60 ? "확신이 낮아요. 더 크고 또렷하게 다시 그려 보세요." : "", false);
+    } catch (error) {
+      clearResult();
+      showMessage("서버에 연결할 수 없어요. 서버가 켜져 있는지 확인해 주세요.", true);
+    } finally {
+      recognizeBtn.disabled = false;
+    }
+  });
+
+  resetCanvas();
+</script>
+</body>
+</html>

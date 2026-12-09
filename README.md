@@ -20,10 +20,12 @@ AI와 웹 기술을 학습하기 위한 실습 프로젝트 모음입니다. 각
 **실행 방법**:
 ```bash
 cd handwriting-recognition/handwriting-recognition-main
-python handwriting_recognition.py
+python desktop_version/handwriting_recognition.py
 # 또는
-run.bat
+desktop_version\run.bat
 ```
+
+웹 버전(브라우저 캔버스 + Flask)은 `handwriting-recognition-main/web_version/`에 있습니다. 실행 방법은 `handwriting-recognition-main/README.md`의 "웹 버전" 절을 보세요.
 
 **주요 기능**:
 - 손글씨 숫자 인식

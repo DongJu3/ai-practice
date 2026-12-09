@@ -1,0 +1,4 @@
+# Created: 2026-12-09 18:50
+# Everything needed to train the model and to serve real predictions.
+-r requirements.txt
+tensorflow>=2.16

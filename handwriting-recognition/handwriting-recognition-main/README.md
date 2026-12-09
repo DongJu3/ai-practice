@@ -15,10 +15,18 @@ AI를 사용한 간단하고 정확한 손글씨(0~9 숫자) 인식 프로그램
 - Python 3.7 이상
 - Windows/Mac/Linux
 
-## 🚀 실행 방법
+## 📁 폴더 구조
+
+| 폴더 | 내용 |
+|---|---|
+| `desktop_version/` | tkinter 데스크톱 앱 (`handwriting_recognition.py`, `run.bat`) |
+| `web_version/` | 브라우저 캔버스 + 로컬 Flask 서버 (아래 "웹 버전" 참고) |
+| `CLAUDE.md` | 두 버전에 공통인 작업 규칙 (폴더마다 `CLAUDE.md`가 더 있음) |
+
+## 🚀 실행 방법 (데스크톱 버전)
 
 ### Windows
-1. `run.bat` 파일 **더블클릭**
+1. `desktop_version/run.bat` 파일 **더블클릭**
 2. 모델 훈련 완료 대기 (약 **1-2분**)
 
 ### Mac/Linux
@@ -30,8 +38,25 @@ bash run.sh
 
 ```bash
 pip install tensorflow pillow numpy
-python handwriting_recognition.py
+python desktop_version/handwriting_recognition.py
 ```
+
+## 🌐 웹 버전
+
+브라우저 캔버스에 숫자를 그리고 [인식하기 (Recognize)] / [지우기 (Clear)]로 결과와 신뢰도를 봅니다. 서버는 로컬(`127.0.0.1:5002`)에서만 열립니다.
+
+```bash
+cd web_version
+python -m venv .venv
+.venv\Scripts\pip install -r requirements-model.txt   # flask, numpy, pillow, tensorflow
+.venv\Scripts\python train_model.py                   # 처음 한 번, 몇 분. models/mnist_cnn.keras 생성
+.venv\Scripts\python app.py                           # http://127.0.0.1:5002
+```
+
+- 모델 파일이 없으면 화면에 "먼저 `python train_model.py`로 학습해 주세요"라고 안내합니다.
+- 학습한 모델 파일과 MNIST 데이터는 `.gitignore`에 있어 커밋되지 않습니다.
+- 오프라인 테스트(학습·TensorFlow 불필요): `.venv\Scripts\pip install -r requirements.txt` 후 `.venv\Scripts\python -m unittest test_app -v`
+- 전처리는 글씨 영역을 잘라 20px로 맞춘 뒤 무게중심을 28x28 중앙에 두는 MNIST 방식이라, 캔버스 한쪽에 작게 그려도 인식됩니다.
 
 ## 💡 사용 방법
 
